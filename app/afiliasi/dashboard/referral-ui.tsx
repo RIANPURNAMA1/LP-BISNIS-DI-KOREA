@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { eventLabel } from "@/lib/event";
+import { toneOf } from "@/lib/event";
+import { useStatusJoin } from "@/hooks/useStatusJoin";
 import { signOut } from "next-auth/react";
 import { CheckCircle2, Lock, LogOut, Mail, Phone, RefreshCw } from "lucide-react";
 
@@ -156,22 +157,17 @@ export function Badge({ status, map }: { status: string; map: Record<string, str
   );
 }
 
-const EVENT_STYLE: Record<string, string> = {
-  join: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  webinar: "bg-sky-50 text-sky-700 ring-sky-200",
-  seminar: "bg-sky-50 text-sky-700 ring-sky-200",
-  keduanya: "bg-sky-50 text-sky-700 ring-sky-200",
-};
-
 /** Badge Status Join Program (nilai dari admin). */
 export function StatusJoin({ value }: { value: string }) {
+  const { options, label } = useStatusJoin();
+  const warna = options.find((o) => o.value === value)?.warna;
   return (
     <span
       className={`inline-block shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${
-        EVENT_STYLE[value] ?? "bg-slate-100 text-slate-600 ring-slate-200"
+        toneOf(warna).ring
       }`}
     >
-      {eventLabel(value)}
+      {label(value)}
     </span>
   );
 }

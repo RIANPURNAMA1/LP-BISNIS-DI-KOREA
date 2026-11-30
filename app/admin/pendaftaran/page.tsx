@@ -3,6 +3,8 @@
 import { formatJadwal, STATUS_LABEL } from "@/lib/jadwal-format";
 import { eventLabel } from "@/lib/event";
 import EventSelect from "@/components/EventSelect";
+import KelolaStatusJoin from "@/components/KelolaStatusJoin";
+import { useStatusJoin } from "@/hooks/useStatusJoin";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { afiliasiLabel, type AfiliasiInfo } from "@/lib/afiliasi-info";
 import { formatPosisi, POSISI_OPSI, posisiLabel } from "@/lib/posisi";
@@ -275,6 +277,8 @@ function PendaftaranList() {
   const router = useRouter();
   const urlQuery = searchParams.get("q") ?? "";
   const urlEvent = searchParams.get("event") ?? "";
+  const { label: statusLabel } = useStatusJoin();
+  const [kelolaStatus, setKelolaStatus] = useState(false);
   // Kategori jadi satu-satunya sumber kebenaran lewat URL, supaya pilihan select
   // tidak bisa beda dengan filter yang benar-benar dikirim ke API.
   const kodeKategori = (searchParams.get("kategori") ?? "").trim().toUpperCase();
@@ -531,7 +535,7 @@ function PendaftaranList() {
         r.sumber,
         afiliasiLabel(r.afiliasi ?? null),
         tanggalText,
-        eventLabel(r.eventStatus),
+        statusLabel(r.eventStatus),
         formatWaktu(r.videoSelesaiAt) || "Belum",
         formatMeeting(r),
         formatPosisi(r.posisiKonsultasi) || "Belum",
@@ -717,6 +721,7 @@ function PendaftaranList() {
 
   return (
     <div className="flex h-[calc(100vh-6.5rem)] min-h-[520px] flex-col gap-4">
+      {kelolaStatus && <KelolaStatusJoin onClose={() => setKelolaStatus(false)} />}
       {/* Tab */}
       <div className="flex shrink-0 items-center gap-2 overflow-x-auto px-1 pb-1">
         <button
@@ -878,6 +883,12 @@ function PendaftaranList() {
                 <KeyRound className="h-4 w-4" />
               )}
               {generating ? "Membuat akun..." : "Generate Akun"}
+            </button>
+            <button
+              onClick={() => setKelolaStatus(true)}
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+            >
+              Kelola Status
             </button>
             <button
               onClick={handleExportCsv}

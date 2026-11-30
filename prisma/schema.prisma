@@ -314,3 +314,19 @@ model PemakaianKupon {
   @@index([kuponId])
   @@map("pemakaian_kupon")
 }
+
+// Opsi "Status Join Program" yang dikelola admin (CRUD).
+// value "" (Belum ikut) dan "join" (Sudah join bisnis) bersifat sistem: dipakai logika
+// afiliasi, jadi tidak boleh dihapus (label & warna tetap boleh diubah).
+model StatusJoin {
+  id        Int      @id @default(autoincrement())
+  value     String   @unique @db.VarChar(30)
+  label     String   @db.VarChar(60)
+  warna     String   @default("slate") @db.VarChar(20)
+  urutan    Int      @default(0)
+  sistem    Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("status_join")
+}

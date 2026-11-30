@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/guard";
 import prisma from "@/lib/db";
 import { parseTujuan } from "@/lib/validations";
-import { EVENT_VALUES } from "@/lib/event";
+import { getStatusJoin } from "@/lib/statusJoin";
 import { pilihJadwal } from "@/lib/jadwal-format";
 
 async function unauthorized() {
@@ -99,7 +99,7 @@ export async function PATCH(
 
     const body = await req.json().catch(() => ({}));
     const eventStatus = typeof body?.eventStatus === "string" ? body.eventStatus : null;
-    if (eventStatus === null || !EVENT_VALUES.includes(eventStatus)) {
+    if (eventStatus === null || !(await getStatusJoin()).some((o) => o.value === eventStatus)) {
       return NextResponse.json(
         { success: false, error: "Status event tidak valid." },
         { status: 400 }

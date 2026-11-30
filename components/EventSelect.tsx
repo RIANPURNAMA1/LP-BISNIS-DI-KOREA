@@ -2,15 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
-import { EVENT_OPTIONS } from "@/lib/event";
-
-const TONE: Record<string, { pill: string; dot: string }> = {
-  "": { pill: "bg-slate-100 text-slate-500 hover:bg-slate-200/70", dot: "bg-slate-400" },
-  join: { pill: "bg-amber-50 text-amber-700 hover:bg-amber-100", dot: "bg-amber-500" },
-  webinar: { pill: "bg-sky-50 text-sky-700 hover:bg-sky-100", dot: "bg-sky-500" },
-  seminar: { pill: "bg-emerald-50 text-emerald-700 hover:bg-emerald-100", dot: "bg-emerald-500" },
-  keduanya: { pill: "bg-[#0052A4]/10 text-[#0052A4] hover:bg-[#0052A4]/15", dot: "bg-[#0052A4]" },
-};
+import { toneOf } from "@/lib/event";
+import { useStatusJoin } from "@/hooks/useStatusJoin";
 
 const MENU_W = 184;
 
@@ -27,19 +20,20 @@ export default function EventSelect({
   onChange: (v: string) => void;
   busy?: boolean;
 }) {
+  const { options } = useStatusJoin();
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number } | null>(null);
   const open = pos !== null;
 
-  const tone = TONE[value] ?? TONE[""];
-  const current = EVENT_OPTIONS.find((o) => o.value === value) ?? EVENT_OPTIONS[0];
+  const current = options.find((o) => o.value === value) ?? { value, label: value || "Belum ikut", warna: "slate" };
+  const tone = toneOf(current.warna);
 
   function toggle() {
     if (open) return setPos(null);
     const r = btnRef.current?.getBoundingClientRect();
     if (!r) return;
-    const menuH = EVENT_OPTIONS.length * 36 + 8;
+    const menuH = options.length * 36 + 8;
     const left = Math.min(Math.max(8, r.left), window.innerWidth - MENU_W - 8);
     if (window.innerHeight - r.bottom < menuH + 16) {
       setPos({ bottom: window.innerHeight - r.top + 6, left });
@@ -96,9 +90,9 @@ export default function EventSelect({
           className="reveal fixed z-[70] rounded-xl bg-white p-1 shadow-lg ring-1 ring-slate-200/70"
           style={{ ...pos, width: MENU_W, animationDuration: "0.18s" }}
         >
-          {EVENT_OPTIONS.map((o) => {
+          {options.map((o) => {
             const selected = o.value === value;
-            const t = TONE[o.value] ?? TONE[""];
+            const t = toneOf(o.warna);
             return (
               <button
                 key={o.value}

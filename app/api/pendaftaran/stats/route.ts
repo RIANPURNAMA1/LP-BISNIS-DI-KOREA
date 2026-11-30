@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/guard";
 import prisma from "@/lib/db";
-import { EVENT_OPTIONS, eventLabel } from "@/lib/event";
+import { eventLabel } from "@/lib/event";
+import { getStatusJoin } from "@/lib/statusJoin";
 
 export const dynamic = "force-dynamic";
 
@@ -116,9 +117,11 @@ export async function GET() {
       orderBy: { _count: { id: "desc" } },
     });
 
+    const statusList = await getStatusJoin();
+
     // Daftar orang per status event (8 terbaru per kelompok) + jumlah totalnya
     const eventPeopleEntries = await Promise.all(
-      EVENT_OPTIONS.map(async (o) => {
+      statusList.map(async (o) => {
         const [count, rows] = await Promise.all([
           prisma.pendaftaran.count({ where: { eventStatus: o.value } }),
           prisma.pendaftaran.findMany({
@@ -198,7 +201,7 @@ export async function GET() {
         bySumber: formatGroup(bySumber, "sumber"),
         eventPeople,
         byEvent: byEvent.map((item) => ({
-          label: eventLabel(item.eventStatus),
+          label: eventLabel(item.eventStatus, statusList),
           value: item._count.id,
         })),
         recent,

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { EVENT_OPTIONS } from "@/lib/event";
+import { toneOf } from "@/lib/event";
+import { useStatusJoin } from "@/hooks/useStatusJoin";
 import {
   AlertCircle,
   ArrowDownRight,
@@ -607,13 +608,6 @@ function Recent({ items, delay = 0 }: { items: Stats["recent"]; delay?: number }
 /* Peserta per status event                                            */
 /* ------------------------------------------------------------------ */
 
-const EVENT_DOT: Record<string, string> = {
-  "": "bg-slate-400",
-  webinar: "bg-sky-500",
-  seminar: "bg-emerald-500",
-  keduanya: "bg-[#0052A4]",
-};
-
 function waHref(raw: string) {
   let n = raw.replace(/\D/g, "");
   if (!n) return "";
@@ -623,9 +617,10 @@ function waHref(raw: string) {
 }
 
 function EventPeople({ data, delay = 0 }: { data: Stats["eventPeople"]; delay?: number }) {
+  const { options } = useStatusJoin();
   const [tab, setTab] = useState<string>("webinar");
   const current = data?.[tab] ?? { count: 0, people: [] };
-  const option = EVENT_OPTIONS.find((o) => o.value === tab) ?? EVENT_OPTIONS[0];
+  const option = options.find((o) => o.value === tab) ?? options[0];
   // "belum ikut" dipakai sebagai filter khusus di halaman data pendaftar
   const filterParam = tab === "" ? "belum" : tab;
 
@@ -646,7 +641,7 @@ function EventPeople({ data, delay = 0 }: { data: Stats["eventPeople"]; delay?: 
       </header>
 
       <div className="mt-4 flex gap-1 overflow-x-auto px-5">
-        {EVENT_OPTIONS.map((o) => {
+        {options.map((o) => {
           const active = tab === o.value;
           return (
             <button
@@ -656,7 +651,7 @@ function EventPeople({ data, delay = 0 }: { data: Stats["eventPeople"]; delay?: 
                 active ? "bg-[#0052A4] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200/70"
               }`}
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${active ? "bg-white" : EVENT_DOT[o.value]}`} />
+              <span className={`h-1.5 w-1.5 rounded-full ${active ? "bg-white" : toneOf(o.warna).dot}`} />
               {o.label}
               <span
                 className={`rounded-full px-1.5 py-px text-[10px] tabular-nums ${

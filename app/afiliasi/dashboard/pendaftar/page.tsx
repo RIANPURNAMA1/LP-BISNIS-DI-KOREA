@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { isEventLain } from "@/lib/event";
 import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Loader2, Search, Users } from "lucide-react";
 import {
   AfiliasiHeader,
@@ -20,7 +21,7 @@ type Filter = "semua" | "belum" | "join" | "event";
 const FILTER: { kunci: Filter; label: string }[] = [
   { kunci: "semua", label: "Semua" },
   { kunci: "belum", label: "Belum ikut" },
-  { kunci: "event", label: "Ikut webinar / seminar" },
+  { kunci: "event", label: "Ikut event lain" },
   { kunci: "join", label: "Sudah join bisnis" },
 ];
 
@@ -28,7 +29,7 @@ function cocokFilter(r: ReferralItem, f: Filter) {
   const e = r.pendaftaran.eventStatus;
   if (f === "belum") return !e;
   if (f === "join") return e === "join";
-  if (f === "event") return e === "webinar" || e === "seminar" || e === "keduanya";
+  if (f === "event") return isEventLain(e);
   return true;
 }
 
@@ -132,7 +133,7 @@ export default function DataPendaftarAfiliasi() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Statistik label="Total" nilai={hitung.semua} hint="Semua pendaftar" />
               <Statistik label="Belum ikut" nilai={hitung.belum} hint="Belum ikut program" />
-              <Statistik label="Ikut event" nilai={hitung.event} hint="Webinar / seminar" />
+              <Statistik label="Ikut event" nilai={hitung.event} hint="Selain join bisnis" />
               <Statistik label="Sudah join bisnis" nilai={hitung.join} hint="Join bisnis" />
             </div>
 

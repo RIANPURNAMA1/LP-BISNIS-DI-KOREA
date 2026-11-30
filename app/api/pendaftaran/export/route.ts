@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eventLabel, eventWhere } from "@/lib/event";
+import { eventLabel } from "@/lib/event";
+import { getStatusJoin, statusWhere } from "@/lib/statusJoin";
 import ExcelJS from "exceljs";
 import { requireAdmin } from "@/lib/guard";
 import prisma from "@/lib/db";
@@ -94,6 +95,7 @@ export async function GET(req: NextRequest) {
 
     const search = (req.nextUrl.searchParams.get("search") ?? "").trim();
     const kategoriWhere = posisiWhere(req.nextUrl.searchParams.get("kategori"));
+    const statusList = await getStatusJoin();
     const where = {
       ...(search
         ? {
@@ -106,7 +108,7 @@ export async function GET(req: NextRequest) {
             ],
           }
         : {}),
-      ...eventWhere(req.nextUrl.searchParams.get("event")),
+      ...statusWhere(req.nextUrl.searchParams.get("event"), statusList),
       ...kategoriWhere,
       ...(req.nextUrl.searchParams.get("meeting") === "1"
         ? {
@@ -295,7 +297,7 @@ export async function GET(req: NextRequest) {
         afiliasiLabel(afiliasiMap.get(row.id) ?? null),
         row.createdAt,
         WILAYAH_LABEL[row.wilayah] ?? "",
-        eventLabel(row.eventStatus),
+        eventLabel(row.eventStatus, statusList),
         progresText(row.videoSelesaiAt),
         row.posisiKonsultasi ? progresText(row.konsultasiAt) : "Belum",
         row.posisiKonsultasi

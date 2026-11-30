@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { requireAdmin } from "@/lib/guard";
 import prisma from "@/lib/db";
-import { eventWhere } from "@/lib/event";
+import { getStatusJoin, statusWhere } from "@/lib/statusJoin";
 import { posisiWhere } from "@/lib/posisi";
 import { terkunciAffiliateLain } from "@/lib/afiliasi";
 import { notifyPendaftaranBaru } from "@/lib/wa-notif";
@@ -169,7 +169,7 @@ export async function GET(req: NextRequest) {
             ],
           }
         : {}),
-      ...eventWhere(query.event),
+      ...statusWhere(query.event, await getStatusJoin()),
       ...kategoriWhere,
     };
     // Meeting lanjutan = peserta yang sudah submit konfirmasi(posisi A–D).
