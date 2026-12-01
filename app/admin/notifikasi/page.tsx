@@ -10,6 +10,8 @@ type Resp = {
   status: WaStatus;
   qr: string | null;
   number: string | null;
+  connectedAt: string | null;
+  lastError: string | null;
   settings: { enabled: boolean; numbers: string[] };
 };
 
@@ -81,7 +83,7 @@ export default function NotifikasiWA() {
   async function act(action: "connect" | "disconnect") {
     if (
       action === "disconnect" &&
-      !confirm("Putuskan WhatsApp? Notifikasi akan dimatikan dan Anda perlu scan QR lagi untuk menyambung.")
+      !confirm("Logout / reset WhatsApp? Notifikasi akan dimatikan dan Anda perlu scan QR lagi untuk menyambung.")
     )
       return;
     setMessage(null);
@@ -191,24 +193,104 @@ export default function NotifikasiWA() {
           </header>
 
           <div className="space-y-4 px-5 py-5">
-            {status === "disconnected" && (
-              <>
-                <p className="text-sm text-slate-600">
-                  Klik tombol di bawah, lalu scan QR dari WhatsApp di HP yang akan dipakai sebagai pengirim
-                  notifikasi. Disarankan memakai nomor khusus, bukan nomor pribadi.
-                </p>
-                <button onClick={() => act("connect")} disabled={busy !== null} className={btnPrimary}>
-                  {busy === "connect" && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Hubungkan WhatsApp
-                </button>
-              </>
+            {wa?.lastError && !connected && (
+              <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                {wa.lastError}
+              </div>
             )}
 
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-left text-sm">
+                <thead className="text-xs uppercase tracking-wide text-slate-500">
+                  <tr className="border-b border-slate-100">
+                    <th className="py-2 pr-3 font-semibold">Device</th>
+                    <th className="py-2 pr-3 font-semibold">Status</th>
+                    <th className="py-2 pr-3 font-semibold">Nomor</th>
+                    <th className="py-2 pr-3 font-semibold">Default</th>
+                    <th className="py-2 pr-3 font-semibold">Terakhir connect</th>
+                    <th className="py-2 font-semibold">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="align-top">
+                    <td className="py-3 pr-3 font-medium text-slate-900">Admin Pendaftaran</td>
+                    <td className="py-3 pr-3">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          connected
+                            ? "bg-emerald-50 text-emerald-700"
+                            : status === "disconnected"
+                              ? "bg-slate-100 text-slate-600"
+                              : "bg-amber-50 text-amber-700"
+                        }`}
+                      >
+                        {STATUS_LABEL[status]}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-3 text-slate-700">{wa?.number ? `+${wa.number}` : "-"}</td>
+                    <td className="py-3 pr-3">
+                      <span className="inline-flex rounded-full bg-[#0052A4]/10 px-2.5 py-0.5 text-xs font-semibold text-[#0052A4]">
+                        Default
+                      </span>
+                    </td>
+                    <td className="py-3 pr-3 text-slate-700">
+                      {wa?.connectedAt
+                        ? new Date(wa.connectedAt).toLocaleString("id-ID", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : "-"}
+                    </td>
+                    <td className="py-3">
+                      <div className="flex flex-wrap gap-2">
+                        {status === "disconnected" && (
+                          <button
+                            onClick={() => act("connect")}
+                            disabled={busy !== null}
+                            className="rounded-full bg-[#0052A4] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#004080] disabled:opacity-60"
+                          >
+                            {busy === "connect" ? "Memproses..." : "Hubungkan"}
+                          </button>
+                        )}
+                        {connected && (
+                          <button
+                            onClick={sendTest}
+                            disabled={busy !== null}
+                            className="rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                          >
+                            {busy === "test" ? "Mengirim..." : "Uji Kirim"}
+                          </button>
+                        )}
+                        {status !== "disconnected" && (
+                          <button
+                            onClick={() => act("disconnect")}
+                            disabled={busy !== null}
+                            className="rounded-full border border-red-200 px-3.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-60"
+                          >
+                            {busy === "disconnect" ? "Memproses..." : connected ? "Logout" : "Reset"}
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {status === "disconnected" && (
+              <p className="text-xs text-slate-500">
+                Klik Hubungkan, lalu scan QR dari WhatsApp di HP pengirim notifikasi. Disarankan memakai
+                nomor khusus, bukan nomor pribadi.
+              </p>
+            )}
             {status === "connecting" && (
-              <div className="flex items-center gap-3 py-6 text-sm text-slate-600">
-                <Loader2 className="h-5 w-5 animate-spin text-[#0052A4]" />
-                Menyiapkan koneksi...
-              </div>
+              <p className="text-xs text-slate-500">
+                Menyiapkan koneksi... Jika terlalu lama, klik <b>Reset</b> lalu Hubungkan lagi.
+              </p>
             )}
 
             {status === "qr" && wa?.qr && (
@@ -233,16 +315,9 @@ export default function NotifikasiWA() {
             )}
 
             {connected && (
-              <>
-                <div className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                  Terhubung sebagai <b>+{wa?.number ?? "-"}</b>. Koneksi tersimpan di server dan pulih
-                  otomatis jika server restart.
-                </div>
-                <button onClick={() => act("disconnect")} disabled={busy !== null} className={btnGhost}>
-                  {busy === "disconnect" && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Putuskan WhatsApp
-                </button>
-              </>
+              <div className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                Koneksi tersimpan di server dan pulih otomatis jika server restart.
+              </div>
             )}
           </div>
         </section>

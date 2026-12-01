@@ -20,6 +20,8 @@ export type WaSnapshot = {
   status: WaStatus;
   qr: string | null; // data URL gambar QR (hanya saat status "qr")
   number: string | null; // nomor yang terhubung
+  connectedAt: string | null; // waktu terakhir berhasil terhubung (ISO)
+  lastError: string | null; // alasan koneksi gagal terakhir
 };
 
 type WaState = {
@@ -27,6 +29,8 @@ type WaState = {
   status: WaStatus;
   qr: string | null;
   number: string | null;
+  connectedAt: string | null;
+  lastError: string | null;
   starting: boolean;
   wantConnected: boolean; // false setelah admin menekan "Putuskan"
   retry: number;
@@ -40,6 +44,8 @@ const state: WaState = (g.__waState ??= {
   status: "disconnected",
   qr: null,
   number: null,
+  connectedAt: null,
+  lastError: null,
   starting: false,
   wantConnected: false,
   retry: 0,
@@ -108,7 +114,13 @@ function clearSession() {
 }
 
 export function getWaSnapshot(): WaSnapshot {
-  return { status: state.status, qr: state.qr, number: state.number };
+  return {
+    status: state.status,
+    qr: state.qr,
+    number: state.number,
+    connectedAt: state.connectedAt,
+    lastError: state.lastError,
+  };
 }
 
 /** Ubah nomor apa pun ke format internasional tanpa "+": 0812.. -> 62812.. */
@@ -189,6 +201,8 @@ export async function startWhatsApp() {
         state.status = "connected";
         state.qr = null;
         state.retry = 0;
+        state.lastError = null;
+        state.connectedAt = new Date().toISOString();
         state.number =
           String(sock.user?.id || "")
             .split(":")[0]
@@ -238,6 +252,10 @@ export async function startWhatsApp() {
         }
 
         console.warn("[wa] koneksi putus, kode:", code, "- akan menyambung ulang otomatis.");
+        state.lastError =
+          code === 405
+            ? "WhatsApp menolak koneksi (405). Klik Reset lalu hubungkan lagi."
+            : `Koneksi terputus (kode ${code ?? "?"}).`;
 
         // Belum pernah login & QR kedaluwarsa: berhenti, admin klik Hubungkan lagi.
         if (!sudahTertaut(auth.creds)) {
@@ -255,6 +273,7 @@ export async function startWhatsApp() {
   } catch (e) {
     console.error("[wa] gagal memulai:", e);
     state.sock = null;
+    state.lastError = e instanceof Error ? e.message : "Gagal memulai koneksi.";
     // Kegagalan sementara (jaringan, dll) tidak boleh memutus permanen: coba lagi.
     if (hasSavedSession()) {
       state.status = "connecting";
