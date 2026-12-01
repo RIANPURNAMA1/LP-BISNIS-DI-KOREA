@@ -12,6 +12,7 @@ type Resp = {
   number: string | null;
   connectedAt: string | null;
   lastError: string | null;
+  hasSession: boolean;
   settings: { enabled: boolean; numbers: string[] };
 };
 
@@ -72,6 +73,8 @@ export default function NotifikasiWA() {
 
   const status: WaStatus = wa?.status ?? "disconnected";
   const connected = status === "connected";
+  // Baris perangkat hanya tampil jika ada koneksi/sesi/error; setelah Hapus baris hilang.
+  const hasDevice = status !== "disconnected" || !!wa?.hasSession || !!wa?.lastError;
 
   function numbersList() {
     return numbersText
@@ -83,7 +86,7 @@ export default function NotifikasiWA() {
   async function act(action: "connect" | "disconnect") {
     if (
       action === "disconnect" &&
-      !confirm("Logout / reset WhatsApp? Notifikasi akan dimatikan dan Anda perlu scan QR lagi untuk menyambung.")
+      !confirm("Hapus sesi WhatsApp? Notifikasi akan dimatikan dan Anda perlu scan QR lagi untuk menyambung.")
     )
       return;
     setMessage(null);
@@ -213,6 +216,21 @@ export default function NotifikasiWA() {
                   </tr>
                 </thead>
                 <tbody>
+                  {!hasDevice && (
+                    <tr>
+                      <td colSpan={6} className="py-6 text-center text-sm text-slate-500">
+                        Belum ada perangkat WhatsApp.{" "}
+                        <button
+                          onClick={() => act("connect")}
+                          disabled={busy !== null}
+                          className="ml-2 rounded-full bg-[#0052A4] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#004080] disabled:opacity-60"
+                        >
+                          {busy === "connect" ? "Memproses..." : "Hubungkan"}
+                        </button>
+                      </td>
+                    </tr>
+                  )}
+                  {hasDevice && (
                   <tr className="align-top">
                     <td className="py-3 pr-3 font-medium text-slate-900">Admin Pendaftaran</td>
                     <td className="py-3 pr-3">
@@ -265,18 +283,17 @@ export default function NotifikasiWA() {
                             {busy === "test" ? "Mengirim..." : "Uji Kirim"}
                           </button>
                         )}
-                        {status !== "disconnected" && (
-                          <button
-                            onClick={() => act("disconnect")}
-                            disabled={busy !== null}
-                            className="rounded-full border border-red-200 px-3.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-60"
-                          >
-                            {busy === "disconnect" ? "Memproses..." : connected ? "Logout" : "Reset"}
-                          </button>
-                        )}
+                        <button
+                          onClick={() => act("disconnect")}
+                          disabled={busy !== null}
+                          className="rounded-full border border-red-200 px-3.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-60"
+                        >
+                          {busy === "disconnect" ? "Memproses..." : connected ? "Logout" : "Hapus"}
+                        </button>
                       </div>
                     </td>
                   </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -289,7 +306,7 @@ export default function NotifikasiWA() {
             )}
             {status === "connecting" && (
               <p className="text-xs text-slate-500">
-                Menyiapkan koneksi... Jika terlalu lama, klik <b>Reset</b> lalu Hubungkan lagi.
+                Menyiapkan koneksi... Jika terlalu lama, klik <b>Hapus</b> lalu Hubungkan lagi.
               </p>
             )}
 

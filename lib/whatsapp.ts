@@ -157,11 +157,21 @@ export async function startWhatsApp() {
     pulihkanCredsBilaRusak();
     const { state: auth, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
 
+    // Ambil revisi LIVE dari WhatsApp Web. fetchLatestBaileysVersion hanya membaca
+    // konstanta di repo Baileys dan bisa ditolak WhatsApp (405) bila belum diperbarui.
     let version: number[] | undefined;
     try {
-      version = (await fetchLatestBaileysVersion()).version;
+      const live = await baileys.fetchLatestWaWebVersion?.();
+      if (live?.version) version = live.version;
     } catch {
-      // pakai versi bawaan library bila gagal mengambil versi terbaru
+      // lanjut ke cadangan di bawah
+    }
+    if (!version) {
+      try {
+        version = (await fetchLatestBaileysVersion()).version;
+      } catch {
+        // pakai versi bawaan library bila gagal mengambil versi terbaru
+      }
     }
 
     const sock = makeWASocket({
@@ -254,7 +264,7 @@ export async function startWhatsApp() {
         console.warn("[wa] koneksi putus, kode:", code, "- akan menyambung ulang otomatis.");
         state.lastError =
           code === 405
-            ? "WhatsApp menolak koneksi (405). Klik Reset lalu hubungkan lagi."
+            ? "WhatsApp menolak koneksi (405). Klik Hapus untuk membersihkan sesi, lalu Hubungkan lagi."
             : `Koneksi terputus (kode ${code ?? "?"}).`;
 
         // Belum pernah login & QR kedaluwarsa: berhenti, admin klik Hubungkan lagi.
@@ -337,6 +347,8 @@ export async function disconnectWhatsApp() {
   state.status = "disconnected";
   state.qr = null;
   state.number = null;
+  state.connectedAt = null;
+  state.lastError = null;
   state.retry = 0;
 }
 

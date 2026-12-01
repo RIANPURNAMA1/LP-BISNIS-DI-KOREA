@@ -41,7 +41,7 @@ export async function GET() {
       snap = getWaSnapshot();
     }
     const settings = await getNotifSettings();
-    return NextResponse.json({ success: true, ...snap, settings });
+    return NextResponse.json({ success: true, ...snap, hasSession: hasSavedSession(), settings });
   } catch (error) {
     console.error("GET /api/admin/whatsapp error:", error);
     return fail("Terjadi kesalahan server.", 500);
