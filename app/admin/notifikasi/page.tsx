@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
+import { AlertCircle, BellRing, CheckCircle2, Loader2, Send, Smartphone } from "lucide-react";
+import { INFO_TEMPLATE, type JenisTemplate } from "@/lib/wa-template";
+import EditorPesan from "./EditorPesan";
 
 type WaStatus = "disconnected" | "connecting" | "qr" | "connected";
 
@@ -13,16 +15,36 @@ type Resp = {
   connectedAt: string | null;
   lastError: string | null;
   hasSession: boolean;
-  settings: { enabled: boolean; numbers: string[] };
+  settings: {
+    enabled: boolean;
+    numbers: string[];
+    pesanPeserta: string;
+    pesanLunas: string;
+    pesanHabis: string;
+  };
 };
 
 type Message = { type: "success" | "error"; text: string };
+type Tab = "koneksi" | "notifikasi";
 
-const card = "rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/60";
+const JENIS_PESAN: JenisTemplate[] = ["pendaftaran", "lunas", "habis"];
+
+const dariSettings = (st: Resp["settings"]): Record<JenisTemplate, string> => ({
+  pendaftaran: st.pesanPeserta ?? "",
+  lunas: st.pesanLunas ?? "",
+  habis: st.pesanHabis ?? "",
+});
+
+const card = "rounded-xl bg-white shadow-sm ring-1 ring-slate-200/70";
+const textareaCls =
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0052A4] focus:outline-none focus:ring-2 focus:ring-[#0052A4]/20 disabled:bg-slate-50 disabled:text-slate-400";
+const labelCls = "mb-1 block text-xs font-semibold text-slate-600";
 const btnPrimary =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-[#0052A4] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#004080] disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#0052A4] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#00438a] disabled:cursor-not-allowed disabled:opacity-60";
 const btnGhost =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60";
+const btnDanger =
+  "inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60";
 
 const STATUS_LABEL: Record<WaStatus, string> = {
   disconnected: "Belum terhubung",
@@ -37,9 +59,16 @@ export default function NotifikasiWA() {
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState<"connect" | "disconnect" | "save" | "test" | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
+  const [tab, setTab] = useState<Tab>("koneksi");
 
   const [enabled, setEnabled] = useState(false);
   const [numbersText, setNumbersText] = useState("");
+  const [nilaiPesan, setNilaiPesan] = useState<Record<JenisTemplate, string>>({
+    pendaftaran: "",
+    lunas: "",
+    habis: "",
+  });
+  const [jenisPesan, setJenisPesan] = useState<JenisTemplate>("pendaftaran");
   const formInit = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -58,6 +87,7 @@ export default function NotifikasiWA() {
         formInit.current = true;
         setEnabled(json.settings.enabled);
         setNumbersText(json.settings.numbers.join("\n"));
+        setNilaiPesan(dariSettings(json.settings));
       }
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : "Gagal memuat status.");
@@ -71,9 +101,16 @@ export default function NotifikasiWA() {
     return () => clearInterval(t);
   }, [refresh]);
 
+  // Pesan sukses hilang sendiri; pesan gagal tetap sampai ditutup.
+  useEffect(() => {
+    if (message?.type !== "success") return;
+    const t = window.setTimeout(() => setMessage(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [message]);
+
   const status: WaStatus = wa?.status ?? "disconnected";
   const connected = status === "connected";
-  // Baris perangkat hanya tampil jika ada koneksi/sesi/error; setelah Hapus baris hilang.
+  // Kartu perangkat hanya tampil jika ada koneksi/sesi/error; setelah Hapus hilang.
   const hasDevice = status !== "disconnected" || !!wa?.hasSession || !!wa?.lastError;
 
   function numbersList() {
@@ -115,11 +152,18 @@ export default function NotifikasiWA() {
       const res = await fetch("/api/admin/whatsapp", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled, numbers: numbersList() }),
+        body: JSON.stringify({
+          enabled,
+          numbers: numbersList(),
+          pesanPeserta: nilaiPesan.pendaftaran,
+          pesanLunas: nilaiPesan.lunas,
+          pesanHabis: nilaiPesan.habis,
+        }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Gagal menyimpan.");
       setNumbersText((json.settings.numbers as string[]).join("\n"));
+      setNilaiPesan(dariSettings(json.settings));
       setMessage({ type: "success", text: "Pengaturan notifikasi disimpan." });
     } catch (err) {
       setMessage({ type: "error", text: err instanceof Error ? err.message : "Gagal menyimpan." });
@@ -155,155 +199,185 @@ export default function NotifikasiWA() {
     );
   }
 
+  const dotCls = connected
+    ? "bg-emerald-500"
+    : status === "disconnected"
+      ? "bg-slate-300"
+      : "animate-pulse bg-amber-400";
+  const badgeCls = connected
+    ? "bg-emerald-50 text-emerald-700"
+    : status === "disconnected"
+      ? "bg-slate-100 text-slate-600"
+      : "bg-amber-50 text-amber-700";
+
+  const tabs: { key: Tab; label: string; icon: typeof Smartphone; info: string; ok: boolean }[] = [
+    { key: "koneksi", label: "Koneksi WhatsApp", icon: Smartphone, info: STATUS_LABEL[status], ok: connected },
+    { key: "notifikasi", label: "Notifikasi & pesan", icon: BellRing, info: enabled ? "Aktif" : "Nonaktif", ok: enabled },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-bold text-slate-900">Notifikasi WhatsApp</h2>
-        <p className="text-sm text-slate-500">
-          Hubungkan WhatsApp admin, lalu atur nomor yang menerima pemberitahuan setiap ada pendaftar
-          baru dan bukti pembayaran masuk.
+    <div className="mx-auto max-w-5xl space-y-4">
+      <header>
+        <h2 className="text-base font-bold text-slate-900">Notifikasi WhatsApp</h2>
+        <p className="mt-0.5 text-sm text-slate-500">
+          Hubungkan WhatsApp admin, lalu atur nomor yang menerima pemberitahuan pendaftar baru dan bukti
+          pembayaran masuk.
         </p>
-      </div>
+      </header>
 
       {loadError && (
-        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div role="alert" className="flex items-start gap-2 rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700 ring-1 ring-red-200">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           {loadError}
         </div>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        {/* Langkah 1 */}
-        <section className={card}>
-          <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-            <h3 className="text-sm font-bold text-slate-900">1. Hubungkan WhatsApp</h3>
-            <span
-              className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                connected ? "text-emerald-600" : "text-slate-500"
+      {message && (
+        <div
+          role={message.type === "success" ? "status" : "alert"}
+          className={`sticky top-2 z-30 flex items-start gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium shadow-sm ring-1 ${
+            message.type === "success"
+              ? "bg-emerald-50 text-emerald-800 ring-emerald-200"
+              : "bg-red-50 text-red-700 ring-red-200"
+          }`}
+        >
+          {message.type === "success" ? (
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          ) : (
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          )}
+          <span className="flex-1">{message.text}</span>
+          <button
+            type="button"
+            onClick={() => setMessage(null)}
+            className="shrink-0 text-xs font-semibold opacity-60 hover:opacity-100"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
+
+      {/* Tab */}
+      <div role="tablist" aria-label="Bagian notifikasi" className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
+        {tabs.map((t) => {
+          const aktif = tab === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={aktif}
+              onClick={() => setTab(t.key)}
+              className={`flex min-w-fit flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                aktif ? "bg-white text-[#0052A4] shadow-sm" : "text-slate-500 hover:text-slate-800"
               }`}
             >
+              <t.icon className="h-4 w-4" />
+              {t.label}
               <span
-                className={`h-2 w-2 rounded-full ${
-                  connected
-                    ? "bg-emerald-500"
-                    : status === "disconnected"
-                      ? "bg-slate-300"
-                      : "animate-pulse bg-amber-400"
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  t.ok ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
                 }`}
-              />
+              >
+                {t.info}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ---------- Tab: Koneksi ---------- */}
+      {tab === "koneksi" && (
+        <section className={card}>
+          <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Hubungkan WhatsApp</h3>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Nomor ini yang mengirim semua notifikasi. Disarankan memakai nomor khusus.
+              </p>
+            </div>
+            <span className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ${connected ? "text-emerald-600" : "text-slate-500"}`}>
+              <span className={`h-2 w-2 rounded-full ${dotCls}`} />
               {STATUS_LABEL[status]}
             </span>
           </header>
 
-          <div className="space-y-4 px-5 py-5">
+          <div className="space-y-3 p-4">
             {wa?.lastError && !connected && (
-              <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <div role="alert" className="flex items-start gap-2 rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700 ring-1 ring-red-200">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 {wa.lastError}
               </div>
             )}
 
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] text-left text-sm">
-                <thead className="text-xs uppercase tracking-wide text-slate-500">
-                  <tr className="border-b border-slate-100">
-                    <th className="py-2 pr-3 font-semibold">Device</th>
-                    <th className="py-2 pr-3 font-semibold">Status</th>
-                    <th className="py-2 pr-3 font-semibold">Nomor</th>
-                    <th className="py-2 pr-3 font-semibold">Default</th>
-                    <th className="py-2 pr-3 font-semibold">Terakhir connect</th>
-                    <th className="py-2 font-semibold">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {!hasDevice && (
-                    <tr>
-                      <td colSpan={6} className="py-6 text-center text-sm text-slate-500">
-                        Belum ada perangkat WhatsApp.{" "}
-                        <button
-                          onClick={() => act("connect")}
-                          disabled={busy !== null}
-                          className="ml-2 rounded-full bg-[#0052A4] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#004080] disabled:opacity-60"
-                        >
-                          {busy === "connect" ? "Memproses..." : "Hubungkan"}
-                        </button>
-                      </td>
-                    </tr>
-                  )}
-                  {hasDevice && (
-                  <tr className="align-top">
-                    <td className="py-3 pr-3 font-medium text-slate-900">Admin Pendaftaran</td>
-                    <td className="py-3 pr-3">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          connected
-                            ? "bg-emerald-50 text-emerald-700"
-                            : status === "disconnected"
-                              ? "bg-slate-100 text-slate-600"
-                              : "bg-amber-50 text-amber-700"
-                        }`}
-                      >
+            {!hasDevice ? (
+              <div className="flex flex-col items-center gap-3 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50/70 px-4 py-8 text-center">
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-[#0052A4] shadow-sm ring-1 ring-slate-200">
+                  <Smartphone className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-slate-800">Belum ada perangkat WhatsApp</p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Klik Hubungkan, lalu scan QR dari WhatsApp di HP pengirim notifikasi.
+                  </p>
+                </div>
+                <button onClick={() => act("connect")} disabled={busy !== null} className={btnPrimary}>
+                  {busy === "connect" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {busy === "connect" ? "Memproses..." : "Hubungkan"}
+                </button>
+              </div>
+            ) : (
+              <div className="rounded-lg ring-1 ring-slate-200">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#0052A4]/10 text-[#0052A4]">
+                    <Smartphone className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-[10rem] flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-slate-900">Admin Pendaftaran</p>
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${badgeCls}`}>
                         {STATUS_LABEL[status]}
                       </span>
-                    </td>
-                    <td className="py-3 pr-3 text-slate-700">{wa?.number ? `+${wa.number}` : "-"}</td>
-                    <td className="py-3 pr-3">
-                      <span className="inline-flex rounded-full bg-[#0052A4]/10 px-2.5 py-0.5 text-xs font-semibold text-[#0052A4]">
+                      <span className="rounded-full bg-[#0052A4]/10 px-2 py-0.5 text-[11px] font-semibold text-[#0052A4]">
                         Default
                       </span>
-                    </td>
-                    <td className="py-3 pr-3 text-slate-700">
-                      {wa?.connectedAt
-                        ? new Date(wa.connectedAt).toLocaleString("id-ID", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })
-                        : "-"}
-                    </td>
-                    <td className="py-3">
-                      <div className="flex flex-wrap gap-2">
-                        {status === "disconnected" && (
-                          <button
-                            onClick={() => act("connect")}
-                            disabled={busy !== null}
-                            className="rounded-full bg-[#0052A4] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#004080] disabled:opacity-60"
-                          >
-                            {busy === "connect" ? "Memproses..." : "Hubungkan"}
-                          </button>
-                        )}
-                        {connected && (
-                          <button
-                            onClick={sendTest}
-                            disabled={busy !== null}
-                            className="rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-                          >
-                            {busy === "test" ? "Mengirim..." : "Uji Kirim"}
-                          </button>
-                        )}
-                        <button
-                          onClick={() => act("disconnect")}
-                          disabled={busy !== null}
-                          className="rounded-full border border-red-200 px-3.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-60"
-                        >
-                          {busy === "disconnect" ? "Memproses..." : connected ? "Logout" : "Hapus"}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {status === "disconnected" && (
-              <p className="text-xs text-slate-500">
-                Klik Hubungkan, lalu scan QR dari WhatsApp di HP pengirim notifikasi. Disarankan memakai
-                nomor khusus, bukan nomor pribadi.
-              </p>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Nomor: <b className="text-slate-700">{wa?.number ? `+${wa.number}` : "-"}</b>
+                      <span className="mx-1.5 text-slate-300">|</span>
+                      Terakhir connect:{" "}
+                      <b className="text-slate-700">
+                        {wa?.connectedAt
+                          ? new Date(wa.connectedAt).toLocaleString("id-ID", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : "-"}
+                      </b>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {status === "disconnected" && (
+                      <button onClick={() => act("connect")} disabled={busy !== null} className={btnPrimary}>
+                        {busy === "connect" ? "Memproses..." : "Hubungkan"}
+                      </button>
+                    )}
+                    {connected && (
+                      <button onClick={sendTest} disabled={busy !== null} className={btnGhost}>
+                        {busy === "test" ? "Mengirim..." : "Uji kirim"}
+                      </button>
+                    )}
+                    <button onClick={() => act("disconnect")} disabled={busy !== null} className={btnDanger}>
+                      {busy === "disconnect" ? "Memproses..." : connected ? "Logout" : "Hapus"}
+                    </button>
+                  </div>
+                </div>
+              </div>
             )}
+
             {status === "connecting" && (
               <p className="text-xs text-slate-500">
                 Menyiapkan koneksi... Jika terlalu lama, klik <b>Hapus</b> lalu Hubungkan lagi.
@@ -311,12 +385,12 @@ export default function NotifikasiWA() {
             )}
 
             {status === "qr" && wa?.qr && (
-              <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+              <div className="flex flex-col items-center gap-4 rounded-lg bg-slate-50 p-4 sm:flex-row sm:items-start">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={wa.qr}
                   alt="QR WhatsApp"
-                  className="h-64 w-64 shrink-0 rounded-xl border border-slate-200"
+                  className="h-44 w-44 shrink-0 rounded-lg border border-slate-200 bg-white"
                 />
                 <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-600">
                   <li>Buka WhatsApp di HP.</li>
@@ -332,109 +406,132 @@ export default function NotifikasiWA() {
             )}
 
             {connected && (
-              <div className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+              <div className="rounded-lg bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800 ring-1 ring-emerald-200">
                 Koneksi tersimpan di server dan pulih otomatis jika server restart.
               </div>
             )}
             {connected && !wa?.settings.enabled && (
-              <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              <div className="flex items-start gap-2 rounded-lg bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800 ring-1 ring-amber-200">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                WhatsApp sudah terhubung, tetapi notifikasi masih <b>nonaktif</b>. Centang &quot;Kirim
-                notifikasi&quot; di langkah 2, isi nomor tujuan, lalu klik <b>Simpan</b>.
+                <span>
+                  WhatsApp sudah terhubung, tetapi notifikasi masih <b>nonaktif</b>. Buka tab{" "}
+                  <button type="button" onClick={() => setTab("notifikasi")} className="font-semibold underline">
+                    Notifikasi &amp; pesan
+                  </button>
+                  , centang &quot;Kirim notifikasi&quot;, isi nomor tujuan, lalu klik <b>Simpan</b>.
+                </span>
               </div>
             )}
           </div>
         </section>
+      )}
 
-        {/* Langkah 2 */}
-        <section className={`${card} ${connected ? "" : "opacity-60"}`}>
-          <header className="border-b border-slate-100 px-5 py-4">
-            <h3 className="text-sm font-bold text-slate-900">2. Notifikasi masuk</h3>
-            {!connected && (
-              <p className="mt-0.5 text-xs text-slate-500">Aktif setelah WhatsApp terhubung.</p>
-            )}
-          </header>
-
-          <form onSubmit={save} className="space-y-4 px-5 py-5">
-            <label className="flex cursor-pointer items-center justify-between gap-4">
-              <span className="text-sm font-medium text-slate-800">
-                Kirim notifikasi pendaftar baru &amp; pembayaran masuk
-              </span>
-              <input
-                type="checkbox"
-                checked={enabled}
-                disabled={!connected}
-                onChange={(e) => setEnabled(e.target.checked)}
-                className="h-5 w-5 rounded border-slate-300 text-[#0052A4]"
-              />
-            </label>
-            <p className="-mt-2 text-xs leading-5 text-slate-500">
-              Pesan dikirim otomatis saat: <b>1)</b> peserta menyelesaikan pendaftaran, dan{" "}
-              <b>2)</b> peserta mengunggah bukti pembayaran.
-            </p>
-
-            <div>
-              <label htmlFor="numbers" className="mb-1.5 block text-sm font-medium text-slate-800">
-                Nomor tujuan admin
-              </label>
-              <textarea
-                id="numbers"
-                rows={4}
-                disabled={!connected}
-                value={numbersText}
-                onChange={(e) => setNumbersText(e.target.value)}
-                placeholder={"081234567890\n+6281298765432"}
-                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0052A4] focus:outline-none focus:ring-2 focus:ring-[#0052A4]/20 disabled:bg-slate-50"
-              />
-              <p className="mt-1 text-xs text-slate-500">
-                Satu nomor per baris, maksimal 5. Format 08xx atau +62xx diterima.
+      {/* ---------- Tab: Notifikasi & pesan ---------- */}
+      {tab === "notifikasi" && (
+        <div className="space-y-4">
+          <section className={`${card} ${connected ? "" : "opacity-70"}`}>
+            <header className="border-b border-slate-100 px-4 py-3">
+              <h3 className="text-sm font-bold text-slate-900">Notifikasi masuk</h3>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {connected
+                  ? "Atur siapa yang diberi tahu dan pesan yang diterima pendaftar."
+                  : "Aktif setelah WhatsApp terhubung. Hubungkan dulu di tab Koneksi WhatsApp."}
               </p>
-            </div>
+            </header>
 
-            {message && (
-              <div
-                className={`flex items-start gap-2 rounded-xl px-4 py-2.5 text-sm font-medium ${
-                  message.type === "success" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
-                }`}
-              >
-                {message.type === "success" ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                ) : (
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                )}
-                {message.text}
+            <form onSubmit={save} className="space-y-4 p-4">
+              <label className="flex cursor-pointer items-start justify-between gap-4 rounded-lg bg-slate-50 px-3.5 py-3">
+                <span>
+                  <span className="block text-sm font-semibold text-slate-800">
+                    Kirim notifikasi pendaftar baru &amp; pembayaran masuk
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-5 text-slate-500">
+                    Pesan dikirim otomatis saat <b>1)</b> peserta menyelesaikan pendaftaran dan <b>2)</b> peserta
+                    mengunggah bukti pembayaran.
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={enabled}
+                  disabled={!connected}
+                  onChange={(e) => setEnabled(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 rounded border-slate-300 text-[#0052A4]"
+                />
+              </label>
+
+              <div>
+                <label htmlFor="numbers" className={labelCls}>
+                  Nomor tujuan admin
+                </label>
+                <textarea
+                  id="numbers"
+                  rows={3}
+                  disabled={!connected}
+                  value={numbersText}
+                  onChange={(e) => setNumbersText(e.target.value)}
+                  placeholder={"081234567890\n+6281298765432"}
+                  className={textareaCls}
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Satu nomor per baris, maksimal 5. Format 08xx atau +62xx diterima.
+                </p>
               </div>
-            )}
 
-            <div className="flex flex-wrap gap-2">
-              <button type="submit" disabled={!connected || busy !== null} className={btnPrimary}>
-                {busy === "save" && <Loader2 className="h-4 w-4 animate-spin" />}
-                Simpan
-              </button>
-              <button
-                type="button"
-                onClick={sendTest}
-                disabled={!connected || busy !== null}
-                className={btnGhost}
-              >
-                {busy === "test" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                Kirim pesan tes
-              </button>
-            </div>
-          </form>
-        </section>
-      </div>
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Jenis pesan peserta">
+                  {JENIS_PESAN.map((j) => (
+                    <button
+                      key={j}
+                      type="button"
+                      role="tab"
+                      aria-selected={jenisPesan === j}
+                      onClick={() => setJenisPesan(j)}
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        jenisPesan === j
+                          ? "bg-[#0052A4] text-white"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      }`}
+                    >
+                      {INFO_TEMPLATE[j].judul}
+                    </button>
+                  ))}
+                </div>
+                <EditorPesan
+                  key={jenisPesan}
+                  jenis={jenisPesan}
+                  nilai={nilaiPesan[jenisPesan]}
+                  onChange={(v) => setNilaiPesan((prev) => ({ ...prev, [jenisPesan]: v }))}
+                />
+              </div>
 
-      <section className={card}>
-        <header className="border-b border-slate-100 px-5 py-3">
-          <h3 className="text-sm font-bold text-slate-900">Contoh pesan yang diterima admin</h3>
-        </header>
-        <div className="grid gap-6 px-5 py-4 lg:grid-cols-2">
-          <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[#0052A4]">
-              1. Saat pendaftar baru
-            </p>
-            <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-700">{`*Pendaftar baru*
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={sendTest}
+                  disabled={!connected || busy !== null}
+                  className={btnGhost}
+                >
+                  {busy === "test" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                  Kirim pesan tes
+                </button>
+                <button type="submit" disabled={!connected || busy !== null} className={btnPrimary}>
+                  {busy === "save" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Simpan
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section className={card}>
+            <header className="border-b border-slate-100 px-4 py-3">
+              <h3 className="text-sm font-bold text-slate-900">Contoh pesan yang diterima admin</h3>
+            </header>
+            <div className="grid gap-4 p-4 md:grid-cols-2">
+              <div className="rounded-lg bg-slate-50 p-3">
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[#0052A4]">
+                  1. Saat pendaftar baru
+                </p>
+                <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-700">{`*Pendaftar baru*
 _17 Nov 2026, 10.46 WIB_
 
 Nama: Rian Purnama
@@ -445,12 +542,12 @@ Status: Karyawan
 Ide bisnis: Sudah memiliki ide bisnis
 
 Detail: https://domain-anda/admin/pendaftaran/12`}</pre>
-          </div>
-          <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-emerald-600">
-              2. Saat bukti pembayaran masuk
-            </p>
-            <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-700">{`*Bukti pembayaran baru*
+              </div>
+              <div className="rounded-lg bg-slate-50 p-3">
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-emerald-600">
+                  2. Saat bukti pembayaran masuk
+                </p>
+                <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-700">{`*Bukti pembayaran baru*
 _17 Nov 2026, 11.20 WIB_
 
 Nama: Rian Purnama
@@ -461,9 +558,11 @@ Jumlah: Rp99.000
 
 Lihat bukti: https://domain-anda/api/bukti-bayar/xxx.jpg
 Verifikasi: https://domain-anda/admin/pembayaran`}</pre>
-          </div>
+              </div>
+            </div>
+          </section>
         </div>
-      </section>
+      )}
     </div>
   );
 }

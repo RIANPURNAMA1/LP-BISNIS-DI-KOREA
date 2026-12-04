@@ -45,6 +45,7 @@ const COLUMNS: Column[] = [
   { header: "Posisi Konsultasi", width: 42 },
   { header: "Jadwal Konsultasi", width: 24, align: "center" },
   { header: "Status Jadwal", width: 20, align: "center" },
+  { header: "Pendidikan Terakhir", width: 20, align: "center" },
 ];
 
 const WILAYAH_LABEL: Record<string, string> = {
@@ -280,6 +281,7 @@ export async function GET(req: NextRequest) {
           : "Belum",
         jadwal ? formatJadwal(jadwal.tanggal, jadwal.jam) : "Belum",
         jadwal ? (STATUS_LABEL[jadwal.status]?.label ?? jadwal.status) : "Belum",
+        row.pendidikan || "-",
       ];
 
       const excelRow = sheet.addRow(values);

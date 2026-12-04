@@ -64,35 +64,39 @@ export default function InstallApp() {
   }
 
   return (
-    <div className="mb-4 rounded-md border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
-      <div className="flex items-center gap-3">
+    <div className="relative rounded-3xl bg-white p-4 shadow-[0_8px_30px_-16px_rgba(12,35,66,0.25)] ring-1 ring-slate-200/60 dark:bg-slate-900 dark:ring-slate-800 lg:rounded-md lg:p-5 lg:shadow-sm lg:ring-slate-200 dark:lg:ring-slate-700">
+      <button
+        type="button"
+        onClick={tutup}
+        aria-label="Tutup"
+        className="absolute right-2.5 top-2.5 grid h-7 w-7 place-items-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 lg:rounded-md"
+      >
+        <X className="h-4 w-4" />
+      </button>
+      <div className="flex items-start gap-3 pr-7">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-md border border-slate-200 dark:border-slate-700" />
-        <div className="min-w-0 flex-1">
+        <img
+          src="/icons/icon-192.png"
+          alt=""
+          className="h-12 w-12 shrink-0 rounded-2xl border border-slate-200 bg-white object-cover dark:border-slate-700 lg:rounded-md"
+        />
+        <div className="min-w-0">
           <p className="text-sm font-bold text-slate-900 dark:text-slate-50">Install di device kamu</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Buka lebih cepat dari layar utama, tampil seperti aplikasi.
+          <p className="mt-0.5 text-xs leading-5 text-slate-500 dark:text-slate-400">
+            Buka lebih cepat dari layar utama dan tampil seperti aplikasi.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={pasang}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#0052A4] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0A3D7A]"
-        >
-          <Download className="h-3.5 w-3.5" /> Install
-        </button>
-        <button
-          type="button"
-          onClick={tutup}
-          aria-label="Tutup"
-          className="shrink-0 rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
-        >
-          <X className="h-4 w-4" />
-        </button>
       </div>
+      <button
+        type="button"
+        onClick={pasang}
+        className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0052A4] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#00438a] active:scale-[0.99] lg:rounded-md"
+      >
+        <Download className="h-4 w-4" /> Install aplikasi
+      </button>
       {petunjuk && (
-        <p className="mt-3 flex items-start gap-2 rounded-md bg-slate-50 p-3 text-xs leading-5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-          <Share className="mt-0.5 h-4 w-4 shrink-0" />
+        <p className="mt-3 flex items-start gap-2 rounded-2xl bg-slate-50 p-3 text-xs leading-5 text-slate-600 dark:bg-slate-800 dark:text-slate-300 lg:rounded-md">
+          <Share className="mt-0.5 h-4 w-4 shrink-0 text-[#0052A4] dark:text-sky-400" />
           <span>
             Di Safari, ketuk tombol <b>Bagikan</b>, lalu pilih <b>Tambah ke Layar Utama</b>.
           </span>

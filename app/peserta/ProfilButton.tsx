@@ -178,7 +178,8 @@ export default function ProfilButton({
             </div>
           </form>
         </div>,
-        document.body
+        // Di dalam pembungkus /peserta agar ikut font Switzer dan tema gelap.
+        (document.getElementById("peserta-root")?.firstElementChild as HTMLElement | null) ?? document.body
       )}
     </>
   );

@@ -9,6 +9,7 @@ import {
 } from "@/lib/whatsapp";
 import {
   TEST_MESSAGE,
+  MAKS_PESAN_PESERTA,
   getNotifSettings,
   parseNumbers,
   saveNotifSettings,
@@ -103,6 +104,19 @@ export async function PUT(req: NextRequest) {
     const body = await req.json();
     const numbers = parseNumbers(Array.isArray(body.numbers) ? body.numbers : []);
     const enabled = Boolean(body.enabled);
+    // Template pesan: bila tidak dikirim, nilai yang tersimpan dipertahankan.
+    const sekarang = await getNotifSettings();
+    const ambil = (nilai: unknown, lama: string) =>
+      typeof nilai === "string" ? nilai.trim() : lama;
+    const pesanPeserta = ambil(body.pesanPeserta, sekarang.pesanPeserta);
+    const pesanLunas = ambil(body.pesanLunas, sekarang.pesanLunas);
+    const pesanHabis = ambil(body.pesanHabis, sekarang.pesanHabis);
+    if (
+      pesanPeserta.length > MAKS_PESAN_PESERTA ||
+      pesanLunas.length > MAKS_PESAN_PESERTA ||
+      pesanHabis.length > MAKS_PESAN_PESERTA
+    )
+      return fail(`Setiap pesan maksimal ${MAKS_PESAN_PESERTA} karakter.`);
 
     if (numbers.length > 5) return fail("Maksimal 5 nomor tujuan.");
     if (enabled && getWaSnapshot().status !== "connected")
@@ -110,8 +124,9 @@ export async function PUT(req: NextRequest) {
     if (enabled && numbers.length === 0)
       return fail("Isi minimal satu nomor tujuan yang valid.");
 
-    await saveNotifSettings({ enabled, numbers });
-    return NextResponse.json({ success: true, settings: { enabled, numbers } });
+    await saveNotifSettings({ enabled, numbers, pesanPeserta, pesanLunas, pesanHabis });
+    const settings = await getNotifSettings();
+    return NextResponse.json({ success: true, settings });
   } catch (error) {
     console.error("PUT /api/admin/whatsapp error:", error);
     return fail("Terjadi kesalahan server.", 500);

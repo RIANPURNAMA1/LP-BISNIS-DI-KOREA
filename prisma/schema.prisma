@@ -12,6 +12,8 @@ model Pendaftaran {
   nama       String   @db.VarChar(255)
   // laki_laki | perempuan (kosong untuk data lama sebelum kolom ini ada)
   jenisKelamin String  @default("") @map("jenis_kelamin") @db.VarChar(20)
+  // SD | SMP | SMA/SMK | D3 | S1 | S2 | S3 (kosong untuk data lama)
+  pendidikan String    @default("") @db.VarChar(30)
   whatsapp   String   @db.VarChar(30)
   email      String   @db.VarChar(255)
   provinsi   String   @db.VarChar(100)

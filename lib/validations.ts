@@ -12,6 +12,10 @@ export const LABEL_JENIS_KELAMIN: Record<string, string> = {
   perempuan: "Perempuan",
 };
 
+/** Pendidikan terakhir pendaftar. */
+export const PENDIDIKAN_TERAKHIR = ["SD", "SMP", "SMA/SMK", "D3", "S1", "S2", "S3"] as const;
+export type PendidikanTerakhir = (typeof PENDIDIKAN_TERAKHIR)[number];
+
 // ─── Validasi Pendaftaran (dari formulir) ────────────────────────
 export const pendaftaranSchema = z.object({
   nama: z
@@ -20,6 +24,9 @@ export const pendaftaranSchema = z.object({
     .max(255, "Nama terlalu panjang."),
   jenisKelamin: z.enum(JENIS_KELAMIN, {
     message: "Jenis kelamin wajib dipilih.",
+  }),
+  pendidikan: z.enum(PENDIDIKAN_TERAKHIR, {
+    message: "Pendidikan terakhir wajib dipilih.",
   }),
   whatsapp: z
     .string()

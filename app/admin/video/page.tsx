@@ -26,6 +26,7 @@ import {
 } from "@/lib/video-materi";
 
 type Mode = "file" | "link";
+type Tab = "pengarahan" | "lanjutan" | "arahan";
 type Msg = { ok: boolean; text: string } | null;
 type ProgresUnggah = {
   persen: number;
@@ -99,34 +100,6 @@ function kirimFormData(
 }
 
 /* ---------------- Komponen kecil ---------------- */
-
-function Ringkasan({
-  icon: Icon,
-  label,
-  value,
-  ok,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  ok: boolean;
-}) {
-  return (
-    <div className={`${card} flex items-center gap-3 p-4`}>
-      <span
-        className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-          ok ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"
-        }`}
-      >
-        <Icon className="h-5 w-5" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{label}</p>
-        <p className="truncate text-sm font-bold text-slate-900">{value}</p>
-      </div>
-    </div>
-  );
-}
 
 function JudulKartu({
   icon: Icon,
@@ -283,6 +256,7 @@ export default function AdminVideo() {
   const [thumbPreview, setThumbPreview] = useState("");
   const [thumbBusy, setThumbBusy] = useState(false);
   const [materi, setMateri] = useState<VideoMateri[]>([]);
+  const [tab, setTab] = useState<Tab>("pengarahan");
 
   const load = useCallback(async () => {
     try {
@@ -543,26 +517,26 @@ export default function AdminVideo() {
   const materiTerisi = materi.filter((m) => m.url).length;
   const arahanBerubah = arahan !== arahanTersimpan;
 
+  const tabItems: { key: Tab; label: string; icon: LucideIcon; info: string; ok?: boolean }[] = [
+    { key: "pengarahan", label: "Video pengarahan", icon: Clapperboard, info: loading ? "" : videoUrl ? "Terpasang" : "Kosong", ok: !!videoUrl },
+    { key: "lanjutan", label: "Video lanjutan", icon: Layers, info: loading ? "" : String(materiTerisi), ok: materiTerisi > 0 },
+    { key: "arahan", label: "Teks arahan", icon: MessageSquareText, info: "" },
+  ];
+
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-5xl space-y-4">
       {/* Judul */}
-      <div className="flex items-start gap-3 px-1">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0052A4]/10 text-[#0052A4]">
-          <Clapperboard className="h-5 w-5" />
-        </span>
-        <div>
-          <h2 className="text-lg font-bold text-slate-900">Kelola Video</h2>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Atur video pengarahan wajib, thumbnail, teks arahan, dan video materi lanjutan di ruang
-            member peserta.
-          </p>
-        </div>
+      <div>
+        <h2 className="text-base font-bold text-slate-900">Kelola Video</h2>
+        <p className="mt-0.5 text-sm text-slate-500">
+          Atur video yang tampil di ruang member peserta. Pilih tab di bawah, lalu simpan per bagian.
+        </p>
       </div>
 
       {msg && (
         <div
           role="status"
-          className={`sticky top-2 z-30 flex items-start gap-2 rounded-xl px-4 py-2.5 text-sm font-medium shadow-sm ring-1 ${
+          className={`sticky top-2 z-30 flex items-start gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium shadow-sm ring-1 ${
             msg.ok
               ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
               : "bg-red-50 text-red-700 ring-red-200"
@@ -585,123 +559,128 @@ export default function AdminVideo() {
         </div>
       )}
 
-      {/* Ringkasan */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Ringkasan
-          icon={Clapperboard}
-          label="Video pengarahan"
-          value={loading ? "Memuat…" : videoUrl ? (fileVideo ? "Terpasang · file" : "Terpasang · link") : "Belum ada"}
-          ok={!!videoUrl}
-        />
-        <Ringkasan
-          icon={ImageIcon}
-          label="Thumbnail"
-          value={loading ? "Memuat…" : thumbUrl ? "Gambar kustom" : "Poster bawaan"}
-          ok={!!thumbUrl}
-        />
-        <Ringkasan
-          icon={Layers}
-          label="Video materi"
-          value={loading ? "Memuat…" : materiTerisi ? `${materiTerisi} video tampil` : "Belum ada"}
-          ok={materiTerisi > 0}
-        />
+      {/* Tab */}
+      <div role="tablist" aria-label="Bagian pengaturan video" className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
+        {tabItems.map((t) => {
+          const aktif = tab === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={aktif}
+              onClick={() => setTab(t.key)}
+              className={`flex min-w-fit flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                aktif ? "bg-white text-[#0052A4] shadow-sm" : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <t.icon className="h-4 w-4" />
+              {t.label}
+              {t.info && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                    t.ok ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
+                  }`}
+                >
+                  {t.info}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Video pengarahan */}
-      <section className={card}>
-        <JudulKartu
-          icon={Clapperboard}
-          title="Video pengarahan"
-          desc="Wajib ditonton peserta sampai selesai, tidak bisa di-skip atau dipercepat."
-          aksi={
-            videoUrl && !loading ? (
-              <button onClick={hapusVideo} disabled={deleting || saving} className={danger}>
-                {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                Hapus
-              </button>
-            ) : null
-          }
-        />
-
-        <div className="grid gap-5 p-5 lg:grid-cols-5">
-          {/* Pratinjau */}
-          <div className="space-y-2.5 lg:col-span-3">
-            {loading ? (
-              <div className="grid aspect-video place-items-center rounded-xl bg-slate-50">
-                <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
-              </div>
-            ) : (
-              <PratinjauUtama url={videoUrl} poster={thumbUrl} />
-            )}
-            {videoUrl && !loading && (
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-600">
-                  {fileVideo ? <FileVideo className="h-3 w-3" /> : <Link2 className="h-3 w-3" />}
-                  {fileVideo ? "File video" : "Link video"}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-700">
-                  <Lock className="h-3 w-3" /> Wajib tonton
-                </span>
-                {!fileVideo && (
-                  <a
-                    href={videoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-w-0 max-w-full items-center gap-1 font-medium text-[#0052A4] hover:underline"
-                  >
-                    <span className="truncate">{videoUrl}</span>
-                    <ExternalLink className="h-3 w-3 shrink-0" />
-                  </a>
+      {/* ---------- Tab: Video pengarahan ---------- */}
+      {tab === "pengarahan" && (
+        <div className="space-y-4">
+          <section className={card}>
+            <JudulKartu
+              icon={Clapperboard}
+              title="Video pengarahan"
+              desc="Wajib ditonton peserta sampai selesai, tidak bisa di-skip atau dipercepat."
+              aksi={
+                videoUrl && !loading ? (
+                  <button onClick={hapusVideo} disabled={deleting || saving} className={danger}>
+                    {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                    Hapus
+                  </button>
+                ) : null
+              }
+            />
+            <div className="grid gap-5 p-4 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
+              {/* Pratinjau (kecil) */}
+              <div className="space-y-2">
+                {loading ? (
+                  <div className="grid aspect-video place-items-center rounded-lg bg-slate-50">
+                    <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+                  </div>
+                ) : (
+                  <PratinjauUtama url={videoUrl} poster={thumbUrl} />
+                )}
+                {videoUrl && !loading && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">
+                      {fileVideo ? <FileVideo className="h-3 w-3" /> : <Link2 className="h-3 w-3" />}
+                      {fileVideo ? "File video" : "Link video"}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">
+                      <Lock className="h-3 w-3" /> Wajib tonton
+                    </span>
+                    {!fileVideo && (
+                      <a
+                        href={videoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-w-0 max-w-full items-center gap-1 font-medium text-[#0052A4] hover:underline"
+                      >
+                        <span className="truncate">{videoUrl}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                      </a>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
 
-          {/* Ganti video */}
-          <div className="lg:col-span-2">
-            <div className="rounded-xl bg-slate-50/80 p-4 ring-1 ring-slate-200/70">
-              <h4 className="text-sm font-bold text-slate-900">
-                {videoUrl ? "Ganti video" : "Pasang video"}
-              </h4>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Video lama otomatis diganti setelah disimpan.
-              </p>
+              {/* Pasang / ganti video */}
+              <div>
+                <h4 className="text-sm font-bold text-slate-900">{videoUrl ? "Ganti video" : "Pasang video"}</h4>
+                <p className="mt-0.5 text-xs text-slate-500">Video lama otomatis diganti setelah disimpan.</p>
 
-              <div className="mt-3 flex gap-1 rounded-lg bg-white p-1 ring-1 ring-slate-200">
-                {(
-                  [
-                    ["file", UploadCloud, "Upload file"],
-                    ["link", Link2, "Link YouTube/Vimeo"],
-                  ] as [Mode, LucideIcon, string][]
-                ).map(([m, Icon, label]) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setMode(m)}
-                    disabled={saving}
-                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${
-                      mode === m ? "bg-[#0052A4] text-white shadow-sm" : "text-slate-500 hover:text-slate-700"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" /> {label}
-                  </button>
-                ))}
-              </div>
+                <div className="mt-3 inline-flex gap-1 rounded-lg bg-slate-100 p-1">
+                  {(
+                    [
+                      ["link", Link2, "Link YouTube/Vimeo"],
+                      ["file", UploadCloud, "Upload file"],
+                    ] as [Mode, LucideIcon, string][]
+                  ).map(([m, Icon, label]) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setMode(m)}
+                      disabled={saving}
+                      className={`flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        mode === m ? "bg-white text-[#0052A4] shadow-sm" : "text-slate-500 hover:text-slate-700"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" /> {label}
+                    </button>
+                  ))}
+                </div>
 
-              {mode === "file" ? (
-                <form onSubmit={unggahFile} className="mt-3 space-y-3">
-                  <ZonaFile
-                    accept={FORMAT_VIDEO}
-                    file={file}
-                    onPilih={(f) => {
-                      setFile(f);
-                      setProgres(null);
-                      setMsg(null);
-                    }}
-                    icon={UploadCloud}
-                    judul="Klik atau seret file video ke sini"
-                    petunjuk="MP4, WebM, OGG, MOV, M4V · maks. 200 MB"
-                  />
+                {mode === "file" ? (
+                  <form onSubmit={unggahFile} className="mt-3 space-y-3">
+                    <ZonaFile
+                      accept={FORMAT_VIDEO}
+                      file={file}
+                      onPilih={(f) => {
+                        setFile(f);
+                        setProgres(null);
+                        setMsg(null);
+                      }}
+                      icon={UploadCloud}
+                      judul="Klik atau seret file video ke sini"
+                      petunjuk="MP4, WebM, OGG, MOV, M4V · maks. 200 MB"
+                    />
 
                   {progres && (
                     <div className="space-y-1.5 rounded-lg bg-white px-3 py-2.5 ring-1 ring-slate-200">
@@ -743,8 +722,8 @@ export default function AdminVideo() {
                         ? "Menyimpan..."
                         : "Unggah & tampilkan"}
                   </button>
-                </form>
-              ) : (
+                  </form>
+                ) : (
                 <form onSubmit={simpanLink} className="mt-3 space-y-3">
                   <label className="block">
                     <span className="mb-1 block text-xs font-medium text-slate-600">Link video</span>
@@ -769,82 +748,87 @@ export default function AdminVideo() {
                     Simpan link
                   </button>
                 </form>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Thumbnail & arahan */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <section className={card}>
-          <JudulKartu
-            icon={ImageIcon}
-            title="Thumbnail"
-            desc="Sampul yang tampil sebelum peserta menekan play. Rasio 16:9, mis. 1280×720."
-            aksi={
-              thumbUrl && !thumbFile ? (
-                <button type="button" onClick={hapusThumbnail} disabled={thumbBusy} className={danger}>
-                  <Trash2 className="h-3.5 w-3.5" /> Hapus
-                </button>
-              ) : null
-            }
-          />
-          <div className="grid gap-4 p-5 sm:grid-cols-2">
-            <div className="relative aspect-video overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={thumbPreview || thumbUrl || "/thumbnail-video-pengarahan.svg"}
-                alt="Thumbnail video"
-                className="h-full w-full object-cover"
-              />
-              <span
-                className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white ${
-                  thumbFile ? "bg-amber-500" : thumbUrl ? "bg-emerald-600" : "bg-slate-500"
-                }`}
-              >
-                {thumbFile ? "Belum disimpan" : thumbUrl ? "Aktif" : "Poster bawaan"}
-              </span>
-            </div>
-            <div className="flex flex-col gap-2.5">
-              <ZonaFile
-                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-                file={thumbFile}
-                onPilih={(f) => {
-                  setThumbFile(f);
-                  setMsg(null);
-                }}
-                icon={ImageIcon}
-                judul="Klik atau seret gambar"
-                petunjuk="JPG, PNG, WebP · maks. 5 MB"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => void unggahThumbnail()}
-                  disabled={thumbBusy || !thumbFile}
-                  className={`${primary} flex-1`}
-                >
-                  {thumbBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Simpan
-                </button>
-                {thumbFile && (
-                  <button type="button" onClick={() => setThumbFile(null)} disabled={thumbBusy} className={ghost}>
-                    Batal
-                  </button>
                 )}
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section className={`${card} flex flex-col`}>
+          {/* Thumbnail */}
+          <section className={card}>
+            <JudulKartu
+              icon={ImageIcon}
+              title="Thumbnail"
+              desc="Sampul sebelum peserta menekan play. Disarankan 1280×720 px (16:9), maks. 5 MB."
+              aksi={
+                thumbUrl && !thumbFile ? (
+                  <button type="button" onClick={hapusThumbnail} disabled={thumbBusy} className={danger}>
+                    <Trash2 className="h-3.5 w-3.5" /> Hapus
+                  </button>
+                ) : null
+              }
+            />
+            <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
+              <div className="relative aspect-video overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={thumbPreview || thumbUrl || "/thumbnail-video-pengarahan.svg"}
+                  alt="Thumbnail video"
+                  className="h-full w-full object-cover"
+                />
+                <span
+                  className={`absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white ${
+                    thumbFile ? "bg-amber-500" : thumbUrl ? "bg-emerald-600" : "bg-slate-500"
+                  }`}
+                >
+                  {thumbFile ? "Belum disimpan" : thumbUrl ? "Aktif" : "Poster bawaan"}
+                </span>
+              </div>
+              <div className="flex flex-col gap-2.5">
+                <ZonaFile
+                  accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                  file={thumbFile}
+                  onPilih={(f) => {
+                    setThumbFile(f);
+                    setMsg(null);
+                  }}
+                  icon={ImageIcon}
+                  judul="Klik atau seret gambar"
+                  petunjuk="JPG, PNG, WebP · maks. 5 MB"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void unggahThumbnail()}
+                    disabled={thumbBusy || !thumbFile}
+                    className={primary}
+                  >
+                    {thumbBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    Simpan thumbnail
+                  </button>
+                  {thumbFile && (
+                    <button type="button" onClick={() => setThumbFile(null)} disabled={thumbBusy} className={ghost}>
+                      Batal
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ---------- Tab: Video lanjutan ---------- */}
+      {tab === "lanjutan" && <MateriVideo awal={materi} loading={loading} onBerubah={setMateri} />}
+
+      {/* ---------- Tab: Teks arahan ---------- */}
+      {tab === "arahan" && (
+        <section className={card}>
           <JudulKartu
             icon={MessageSquareText}
             title="Teks arahan"
             desc="Tampil sebagai &ldquo;Catatan dari admin&rdquo; di ruang member. Kosongkan untuk teks bawaan."
           />
-          <div className="flex flex-1 flex-col gap-3 p-5">
+          <div className="space-y-3 p-4">
             <textarea
               value={arahan}
               onChange={(e) => setArahan(e.target.value)}
@@ -852,7 +836,7 @@ export default function AdminVideo() {
               maxLength={1000}
               disabled={loading}
               placeholder="Contoh: Tonton video sampai selesai, lalu konfirmasi data diri."
-              className={`${input} flex-1 resize-y`}
+              className={`${input} resize-y`}
             />
             <div className="flex items-center justify-between gap-3">
               <span className="text-[11px] text-slate-500">
@@ -870,10 +854,7 @@ export default function AdminVideo() {
             </div>
           </div>
         </section>
-      </div>
-
-      {/* Video materi */}
-      <MateriVideo awal={materi} loading={loading} onBerubah={setMateri} />
+      )}
     </div>
   );
 }

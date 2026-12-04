@@ -70,7 +70,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: "/logo.avif", type: "image/avif" }],
     shortcut: "/logo.avif",
-    apple: "/logo2.png",
+    apple: "/icons/apple-touch-icon.png",
   },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,

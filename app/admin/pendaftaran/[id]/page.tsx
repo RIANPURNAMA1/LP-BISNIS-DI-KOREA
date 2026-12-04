@@ -48,6 +48,7 @@ type Pendaftar = {
   sumber: string;
   wilayah?: string;
   jenisKelamin?: string;
+  pendidikan?: string;
   eventStatus?: string;
   createdAt?: string;
   created_at?: string;
@@ -387,6 +388,10 @@ export default function PendaftaranDetail({ params }: { params: { id: string } }
                       ? "Perempuan"
                       : <span className="text-gray-400">Belum tercatat (pendaftaran lama)</span>
                 }
+              />
+              <InfoRow
+                label="Pendidikan Terakhir"
+                value={data.pendidikan || <span className="text-gray-400">Belum tercatat (pendaftaran lama)</span>}
               />
               <InfoRow
                 label="WhatsApp"

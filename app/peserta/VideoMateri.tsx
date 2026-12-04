@@ -21,7 +21,7 @@ export function Thumbnail({ m, no }: { m: Materi; no: number }) {
   const sampul = sampulMateri(m);
   if (sampul) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={sampul} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />;
+    return <img src={sampul} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain" />;
   }
   if (sumber?.kind === "file") {
     // Frame awal video sebagai pratinjau (tanpa memutar audio).
@@ -32,7 +32,7 @@ export function Thumbnail({ m, no }: { m: Materi; no: number }) {
         muted
         playsInline
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        className="pointer-events-none absolute inset-0 h-full w-full object-contain"
       />
     );
   }

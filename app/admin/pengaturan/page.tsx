@@ -8,7 +8,6 @@ import {
   CreditCard,
   Link2,
   Loader2,
-  MessageCircle,
   Save,
 } from "lucide-react";
 import type { Rekening } from "@/lib/pembayaran-konstanta";
@@ -20,13 +19,15 @@ type Settings = {
   harga: string;
 };
 type Message = { type: "success" | "error"; text: string };
+type Tab = "grup" | "pembayaran";
 
 const inputCls =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0052A4] focus:outline-none focus:ring-2 focus:ring-[#0052A4]/20";
-const labelCls = "mb-1.5 block text-xs font-semibold text-slate-600";
-const card = "overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/60";
-const cardHead = "flex items-center gap-3 border-b border-slate-100 px-5 py-4";
-const iconBox = "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#0052A4]/10 text-[#0052A4]";
+  "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0052A4] focus:outline-none focus:ring-2 focus:ring-[#0052A4]/20";
+const labelCls = "mb-1 block text-xs font-semibold text-slate-600";
+const hintCls = "mt-1 text-[11px] leading-5 text-slate-500";
+const card = "overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200/70";
+const cardHead = "flex items-center gap-3 border-b border-slate-100 px-4 py-3";
+const iconBox = "grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#0052A4]/10 text-[#0052A4]";
 
 const rekeningKosong: Rekening = {
   bankNama: "",
@@ -46,6 +47,7 @@ export default function PengaturanGrup() {
   const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const [tab, setTab] = useState<Tab>("grup");
 
   useEffect(() => {
     let active = true;
@@ -78,6 +80,13 @@ export default function PengaturanGrup() {
       active = false;
     };
   }, [router]);
+
+  // Pesan sukses hilang sendiri; pesan gagal tetap sampai ditutup.
+  useEffect(() => {
+    if (message?.type !== "success") return;
+    const t = window.setTimeout(() => setMessage(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [message]);
 
   function setRek(field: keyof Rekening, value: string) {
     setForm((prev) => ({ ...prev, rekening: { ...prev.rekening, [field]: value } }));
@@ -119,163 +128,41 @@ export default function PengaturanGrup() {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[#0052A4]" />
+        <Loader2 className="h-7 w-7 animate-spin text-[#0052A4]" />
       </div>
     );
   }
 
   if (loadError) {
     return (
-      <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700">
+      <div className="mx-auto flex max-w-5xl items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
         {loadError}
       </div>
     );
   }
 
+  const tabs: { key: Tab; label: string; icon: typeof Link2 }[] = [
+    { key: "grup", label: "Grup WhatsApp", icon: Link2 },
+    { key: "pembayaran", label: "Harga & Rekening", icon: CreditCard },
+  ];
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="flex items-start gap-3">
-        <span className={iconBox}>
-          <MessageCircle className="h-5 w-5" />
-        </span>
-        <div>
-          <h2 className="text-lg font-bold text-slate-900">Pengaturan Peserta</h2>
-          <p className="mt-1 text-sm leading-6 text-slate-500">
-            Link grup umum dan rekening tujuan pembayaran aktivasi akun.
-          </p>
-        </div>
-      </div>
-
-      <section className={card}>
-        <div className={cardHead}>
-          <span className={iconBox}>
-            <Link2 className="h-4 w-4" />
-          </span>
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">Grup WhatsApp</h3>
-            <p className="text-[11px] text-slate-500">Satu grup untuk seluruh peserta.</p>
-          </div>
-        </div>
-        <div className="space-y-4 p-5">
-          <div className="max-w-2xl">
-            <label htmlFor="grup-umum" className={labelCls}>
-              Link grup Korea Bisnis Klub
-            </label>
-            <input
-              id="grup-umum"
-              type="url"
-              value={form.umum}
-              onChange={(e) => setForm({ ...form, umum: e.target.value })}
-              placeholder="https://chat.whatsapp.com/XXXXXXXX"
-              className={inputCls}
-            />
-            <p className="mt-1.5 text-xs leading-5 text-slate-500">
-              Berlaku untuk semua peserta, tanpa pembagian wilayah.
-            </p>
-          </div>
-
-          <div className="max-w-2xl border-t border-slate-100 pt-4">
-            <label htmlFor="grup-konsultasi" className={labelCls}>
-              Link grup Jadwal Konsultasi Online
-            </label>
-            <input
-              id="grup-konsultasi"
-              type="url"
-              value={form.grupKonsultasi}
-              onChange={(e) => setForm({ ...form, grupKonsultasi: e.target.value })}
-              placeholder="https://chat.whatsapp.com/XXXXXXXX"
-              className={inputCls}
-            />
-            <p className="mt-1.5 text-xs leading-5 text-slate-500">
-              Grup ini muncul di dashboard peserta setelah akun aktif (pembayaran terverifikasi).
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className={card}>
-        <div className={cardHead}>
-          <span className={iconBox}>
-            <CreditCard className="h-4 w-4" />
-          </span>
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">Harga aktivasi</h3>
-            <p className="text-[11px] text-slate-500">
-              Biaya aktivasi akun peserta. Nominal transfer = harga + kode unik 2 digit.
-            </p>
-          </div>
-        </div>
-        <div className="p-5">
-          <label className={labelCls} htmlFor="harga">Harga (Rp)</label>
-          <input
-            id="harga"
-            inputMode="numeric"
-            className={`${inputCls} sm:max-w-xs`}
-            value={form.harga ? Number(form.harga.replace(/\D/g, "")).toLocaleString("id-ID") : ""}
-            placeholder="99.000"
-            onChange={(e) => setForm((prev) => ({ ...prev, harga: e.target.value.replace(/\D/g, "") }))}
-          />
-          <p className="mt-1.5 text-[11px] text-slate-500">
-            Berlaku untuk pendaftar berikutnya dan yang belum mengirim bukti. Bukti yang sudah dikirim
-            tetap memakai nominal saat dikirim.
-          </p>
-        </div>
-      </section>
-
-      <section className={card}>
-        <div className={cardHead}>
-          <span className={iconBox}>
-            <CreditCard className="h-4 w-4" />
-          </span>
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">Rekening bank</h3>
-            <p className="text-[11px] text-slate-500">
-              Tampil di halaman checkout sebelum peserta mengunggah bukti.
-            </p>
-          </div>
-        </div>
-        <div className="grid gap-4 p-5 sm:grid-cols-3">
-          <div>
-            <label className={labelCls} htmlFor="bank-nama">Nama bank</label>
-            <input
-              id="bank-nama"
-              className={inputCls}
-              value={form.rekening.bankNama}
-              placeholder="BCA"
-              onChange={(e) => setRek("bankNama", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="bank-no">Nomor rekening</label>
-            <input
-              id="bank-no"
-              inputMode="numeric"
-              className={inputCls}
-              value={form.rekening.bankNo}
-              placeholder="1234567890"
-              onChange={(e) => setRek("bankNo", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="bank-atas">Atas nama</label>
-            <input
-              id="bank-atas"
-              className={inputCls}
-              value={form.rekening.bankAtasNama}
-              placeholder="Nama pemilik rekening"
-              onChange={(e) => setRek("bankAtasNama", e.target.value)}
-            />
-          </div>
-        </div>
-      </section>
+    <form onSubmit={handleSubmit} className="mx-auto max-w-5xl space-y-4">
+      <header>
+        <h2 className="text-base font-bold text-slate-900">Pengaturan Peserta</h2>
+        <p className="mt-0.5 text-sm text-slate-500">
+          Link grup WhatsApp, harga aktivasi, dan rekening tujuan pembayaran. Satu tombol simpan
+          untuk semua bagian.
+        </p>
+      </header>
 
       {message && (
         <div
-          role="status"
-          className={`flex max-w-2xl items-start gap-2 rounded-xl px-4 py-2.5 text-sm font-medium ring-1 ${
+          role={message.type === "success" ? "status" : "alert"}
+          className={`sticky top-2 z-30 flex items-start gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium shadow-sm ring-1 ${
             message.type === "success"
-              ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+              ? "bg-emerald-50 text-emerald-800 ring-emerald-200"
               : "bg-red-50 text-red-700 ring-red-200"
           }`}
         >
@@ -284,18 +171,187 @@ export default function PengaturanGrup() {
           ) : (
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           )}
-          <span>{message.text}</span>
+          <span className="flex-1">{message.text}</span>
+          <button
+            type="button"
+            onClick={() => setMessage(null)}
+            className="shrink-0 text-xs font-semibold opacity-60 hover:opacity-100"
+          >
+            Tutup
+          </button>
         </div>
       )}
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0052A4] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#004080] disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-        {saving ? "Menyimpan..." : "Simpan Pengaturan"}
-      </button>
+      {/* Tab */}
+      <div role="tablist" aria-label="Bagian pengaturan" className="flex gap-1 rounded-xl bg-slate-100 p-1">
+        {tabs.map((t) => {
+          const aktif = tab === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={aktif}
+              onClick={() => setTab(t.key)}
+              className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                aktif ? "bg-white text-[#0052A4] shadow-sm" : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <t.icon className="h-4 w-4" />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ---------- Tab: Grup WhatsApp ---------- */}
+      {tab === "grup" && (
+        <section className={card}>
+          <div className={cardHead}>
+            <span className={iconBox}>
+              <Link2 className="h-4 w-4" />
+            </span>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Grup WhatsApp</h3>
+              <p className="text-[11px] text-slate-500">Link yang tampil di ruang member peserta.</p>
+            </div>
+          </div>
+          <div className="grid gap-4 p-4 md:grid-cols-2">
+            <div>
+              <label htmlFor="grup-umum" className={labelCls}>
+                Grup Korea Bisnis Klub
+              </label>
+              <input
+                id="grup-umum"
+                type="url"
+                value={form.umum}
+                onChange={(e) => setForm({ ...form, umum: e.target.value })}
+                placeholder="https://chat.whatsapp.com/XXXXXXXX"
+                className={inputCls}
+              />
+              <p className={hintCls}>Berlaku untuk semua peserta, tanpa pembagian wilayah.</p>
+            </div>
+            <div>
+              <label htmlFor="grup-konsultasi" className={labelCls}>
+                Grup Jadwal Konsultasi Online
+              </label>
+              <input
+                id="grup-konsultasi"
+                type="url"
+                value={form.grupKonsultasi}
+                onChange={(e) => setForm({ ...form, grupKonsultasi: e.target.value })}
+                placeholder="https://chat.whatsapp.com/XXXXXXXX"
+                className={inputCls}
+              />
+              <p className={hintCls}>
+                Muncul di dashboard peserta setelah akun aktif (pembayaran terverifikasi).
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ---------- Tab: Harga & Rekening ---------- */}
+      {tab === "pembayaran" && (
+        <div className="space-y-4">
+          <section className={card}>
+            <div className={cardHead}>
+              <span className={iconBox}>
+                <CreditCard className="h-4 w-4" />
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Harga aktivasi</h3>
+                <p className="text-[11px] text-slate-500">
+                  Nominal transfer = harga + kode unik 2 digit.
+                </p>
+              </div>
+            </div>
+            <div className="p-4">
+              <label className={labelCls} htmlFor="harga">
+                Harga (Rp)
+              </label>
+              <input
+                id="harga"
+                inputMode="numeric"
+                className={`${inputCls} sm:max-w-xs`}
+                value={form.harga ? Number(form.harga.replace(/\D/g, "")).toLocaleString("id-ID") : ""}
+                placeholder="99.000"
+                onChange={(e) => setForm((prev) => ({ ...prev, harga: e.target.value.replace(/\D/g, "") }))}
+              />
+              <p className={hintCls}>
+                Berlaku untuk pendaftar berikutnya dan yang belum mengirim bukti. Bukti yang sudah
+                dikirim tetap memakai nominal saat dikirim.
+              </p>
+            </div>
+          </section>
+
+          <section className={card}>
+            <div className={cardHead}>
+              <span className={iconBox}>
+                <CreditCard className="h-4 w-4" />
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Rekening bank</h3>
+                <p className="text-[11px] text-slate-500">
+                  Tampil di halaman checkout sebelum peserta mengunggah bukti.
+                </p>
+              </div>
+            </div>
+            <div className="grid gap-4 p-4 sm:grid-cols-3">
+              <div>
+                <label className={labelCls} htmlFor="bank-nama">
+                  Nama bank
+                </label>
+                <input
+                  id="bank-nama"
+                  className={inputCls}
+                  value={form.rekening.bankNama}
+                  placeholder="BCA"
+                  onChange={(e) => setRek("bankNama", e.target.value)}
+                />
+              </div>
+              <div>
+                <label className={labelCls} htmlFor="bank-no">
+                  Nomor rekening
+                </label>
+                <input
+                  id="bank-no"
+                  inputMode="numeric"
+                  className={inputCls}
+                  value={form.rekening.bankNo}
+                  placeholder="1234567890"
+                  onChange={(e) => setRek("bankNo", e.target.value)}
+                />
+              </div>
+              <div>
+                <label className={labelCls} htmlFor="bank-atas">
+                  Atas nama
+                </label>
+                <input
+                  id="bank-atas"
+                  className={inputCls}
+                  value={form.rekening.bankAtasNama}
+                  placeholder="Nama pemilik rekening"
+                  onChange={(e) => setRek("bankAtasNama", e.target.value)}
+                />
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Simpan: menempel di bawah supaya selalu terjangkau */}
+      <div className="sticky bottom-3 z-20 flex items-center justify-between gap-3 rounded-xl bg-white/90 px-4 py-3 shadow-md ring-1 ring-slate-200/80 backdrop-blur">
+        <p className="text-xs text-slate-500">Perubahan di semua tab disimpan sekaligus.</p>
+        <button
+          type="submit"
+          disabled={saving}
+          className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#0052A4] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#00438a] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+          {saving ? "Menyimpan..." : "Simpan Pengaturan"}
+        </button>
+      </div>
     </form>
   );
 }

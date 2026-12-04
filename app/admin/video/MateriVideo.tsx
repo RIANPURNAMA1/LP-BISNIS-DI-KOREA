@@ -271,7 +271,7 @@ function EditorMateri({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={baru ? "Tambah video materi" : `Edit video materi ${no}`}
+      aria-label={baru ? "Tambah video lanjutan" : `Edit video lanjutan ${no}`}
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={(e) => e.target === e.currentTarget && !busy && onTutup()}
     >
@@ -283,7 +283,7 @@ function EditorMateri({
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0052A4]">Materi {no}</p>
             <h3 className="text-sm font-bold text-slate-900">
-              {baru ? "Tambah video materi" : "Edit video materi"}
+              {baru ? "Tambah video lanjutan" : "Edit video lanjutan"}
             </h3>
           </div>
           <button
@@ -554,7 +554,7 @@ export default function MateriVideo({
         body: JSON.stringify({ materi: list }),
       });
       const json = await res.json().catch(() => null);
-      if (!res.ok || !json?.success) return json?.error || "Gagal menyimpan video materi.";
+      if (!res.ok || !json?.success) return json?.error || "Gagal menyimpan video lanjutan.";
       const baru = (json.materi ?? []) as VideoMateri[];
       setMateri(baru);
       onBerubah(baru);
@@ -575,11 +575,11 @@ export default function MateriVideo({
 
   function hapus(i: number) {
     const m = materi[i];
-    if (!confirm(`Hapus video materi "${m.judul}"? File yang diunggah juga akan dihapus.`)) return;
+    if (!confirm(`Hapus video lanjutan "${m.judul}"? File yang diunggah juga akan dihapus.`)) return;
     void jalankan(
       `hapus-${i}`,
       materi.filter((_, j) => j !== i),
-      `Video materi "${m.judul}" dihapus.`,
+      `Video lanjutan "${m.judul}" dihapus.`,
     );
   }
 
@@ -588,7 +588,7 @@ export default function MateriVideo({
     if (j < 0 || j >= materi.length) return;
     const list = [...materi];
     [list[i], list[j]] = [list[j], list[i]];
-    void jalankan(`geser-${i}`, list, "Urutan video materi diperbarui.");
+    void jalankan(`geser-${i}`, list, "Urutan video lanjutan diperbarui.");
   }
 
   const bukaTambah = () => {
@@ -600,21 +600,20 @@ export default function MateriVideo({
 
   return (
     <section className={card}>
-      <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#0052A4]/10 text-[#0052A4]">
             <Layers className="h-[18px] w-[18px]" />
           </span>
           <div className="min-w-0">
             <h3 className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-900">
-              Video materi lanjutan
+              Video lanjutan
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
                 {materi.length} video
               </span>
             </h3>
             <p className="mt-0.5 text-xs leading-5 text-slate-500">
-              Tampil di bawah video pengarahan dan terbuka setelah video itu selesai ditonton. Boleh
-              diputar ulang. Urutan di sini sama dengan urutan di ruang member.
+              Terbuka setelah video pengarahan selesai ditonton. Urutan di sini sama dengan di ruang member.
             </p>
           </div>
         </div>
@@ -622,14 +621,14 @@ export default function MateriVideo({
           type="button"
           onClick={bukaTambah}
           disabled={loading || penuh || proses !== null}
-          title={penuh ? `Maksimal ${MAKS_MATERI} video materi` : undefined}
+          title={penuh ? `Maksimal ${MAKS_MATERI} video lanjutan` : undefined}
           className={`${primary} shrink-0`}
         >
-          <Plus className="h-3.5 w-3.5" /> Tambah video materi
+          <Plus className="h-3.5 w-3.5" /> Tambah video
         </button>
       </div>
 
-      <div className="space-y-3 p-5">
+      <div className="space-y-3 p-4">
         {msg && (
           <p
             role="status"
@@ -657,129 +656,116 @@ export default function MateriVideo({
             <span className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#0052A4] shadow-sm ring-1 ring-slate-200">
               <Plus className="h-5 w-5" />
             </span>
-            <span className="text-sm font-semibold text-slate-800">Belum ada video materi</span>
+            <span className="text-sm font-semibold text-slate-800">Belum ada video lanjutan</span>
             <span className="max-w-sm text-xs leading-5 text-slate-500">
-              Tambahkan video materi sebanyak yang dibutuhkan, lengkap dengan judul, deskripsi, dan
-              thumbnail.
+              Tambahkan video sebanyak yang dibutuhkan, lengkap dengan judul, deskripsi, dan thumbnail.
             </span>
           </button>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl ring-1 ring-slate-200">
             {materi.map((m, i) => {
               const no = i + 1;
               const s = sumberVideo(m.url);
               const sibuk = proses !== null;
               return (
-                <li
-                  key={`${i}-${m.url}`}
-                  className="flex flex-col overflow-hidden rounded-xl bg-white ring-1 ring-slate-200 transition-shadow hover:shadow-md"
-                >
+                <li key={`${i}-${m.url}`} className="flex items-center gap-3 bg-white p-3 transition-colors hover:bg-slate-50/70">
                   <button
                     type="button"
                     onClick={() => setEdit(i)}
                     disabled={sibuk}
-                    className="group relative block aspect-video w-full overflow-hidden bg-slate-900 text-left"
-                    aria-label={`Edit video materi ${no}`}
+                    className="group relative block aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-slate-900 text-left sm:w-36"
+                    aria-label={`Edit video lanjutan ${no}`}
                   >
                     <Sampul url={m.url} thumbnail={m.thumbnail} no={no} />
-                    <span className="absolute inset-0 grid place-items-center bg-slate-950/0 opacity-0 transition group-hover:bg-slate-950/40 group-hover:opacity-100">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow">
-                        <Pencil className="h-3.5 w-3.5" /> Edit
-                      </span>
-                    </span>
-                    <span className="absolute left-2 top-2 rounded-md bg-slate-950/70 px-2 py-0.5 text-[11px] font-semibold text-white">
-                      Materi {no}
-                    </span>
-                    <span className="absolute right-2 top-2 flex gap-1">
-                      {m.thumbnail && (
-                        <span className="rounded-md bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                          Thumbnail
-                        </span>
-                      )}
-                      <span className="rounded-md bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                        {s?.kind === "file" ? "File" : s?.kind === "vimeo" ? "Vimeo" : "YouTube"}
-                      </span>
+                    <span className="absolute left-1 top-1 rounded bg-slate-950/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      {no}
                     </span>
                   </button>
 
-                  <div className="flex flex-1 flex-col p-3.5">
-                    <p className="line-clamp-2 text-sm font-semibold leading-5 text-slate-900">{m.judul}</p>
-                    <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-xs leading-5 text-slate-500">
-                      {m.deskripsi || "Tanpa deskripsi."}
-                    </p>
-                    <div className="mt-3 flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setEdit(i)}
-                        disabled={sibuk}
-                        className={`${ghost} mr-auto flex-1`}
-                      >
-                        <Pencil className="h-3.5 w-3.5" /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => geser(i, -1)}
-                        disabled={sibuk || i === 0}
-                        aria-label={`Naikkan urutan materi ${no}`}
-                        title="Naikkan urutan"
-                        className={ikon}
-                      >
-                        {proses === `geser-${i}` ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => geser(i, 1)}
-                        disabled={sibuk || i === materi.length - 1}
-                        aria-label={`Turunkan urutan materi ${no}`}
-                        title="Turunkan urutan"
-                        className={ikon}
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => hapus(i)}
-                        disabled={sibuk}
-                        aria-label={`Hapus video materi ${no}`}
-                        title="Hapus"
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-red-600 transition-colors hover:bg-red-50 disabled:opacity-40"
-                      >
-                        {proses === `hapus-${i}` ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Trash2 className="h-3.5 w-3.5" />
-                        )}
-                      </button>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-1 text-sm font-semibold text-slate-900">{m.judul}</p>
+                    <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{m.deskripsi || "Tanpa deskripsi."}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                        {s?.kind === "file" ? "File" : s?.kind === "vimeo" ? "Vimeo" : "YouTube"}
+                      </span>
+                      {m.thumbnail && (
+                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                          Thumbnail kustom
+                        </span>
+                      )}
                     </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => geser(i, -1)}
+                      disabled={sibuk || i === 0}
+                      aria-label={`Naikkan urutan video ${no}`}
+                      title="Naikkan urutan"
+                      className={ikon}
+                    >
+                      {proses === `geser-${i}` ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => geser(i, 1)}
+                      disabled={sibuk || i === materi.length - 1}
+                      aria-label={`Turunkan urutan video ${no}`}
+                      title="Turunkan urutan"
+                      className={ikon}
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEdit(i)}
+                      disabled={sibuk}
+                      aria-label={`Edit video lanjutan ${no}`}
+                      title="Edit"
+                      className={ikon}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => hapus(i)}
+                      disabled={sibuk}
+                      aria-label={`Hapus video lanjutan ${no}`}
+                      title="Hapus"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-red-600 transition-colors hover:bg-red-50 disabled:opacity-40"
+                    >
+                      {proses === `hapus-${i}` ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" />
+                      )}
+                    </button>
                   </div>
                 </li>
               );
             })}
-
-            {!penuh && (
-              <li>
-                <button
-                  type="button"
-                  onClick={bukaTambah}
-                  disabled={proses !== null}
-                  className="flex h-full min-h-[14rem] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 text-slate-500 transition-colors hover:border-[#0052A4]/50 hover:bg-[#0052A4]/5 hover:text-[#0052A4] disabled:opacity-60"
-                >
-                  <span className="grid h-10 w-10 place-items-center rounded-full border-2 border-dashed border-current">
-                    <Plus className="h-5 w-5" />
-                  </span>
-                  <span className="text-xs font-semibold">Tambah video materi</span>
-                </button>
-              </li>
-            )}
           </ul>
         )}
 
+        {!penuh && materi.length > 0 && (
+          <button
+            type="button"
+            onClick={bukaTambah}
+            disabled={proses !== null}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 py-3 text-xs font-semibold text-slate-500 transition-colors hover:border-[#0052A4]/50 hover:bg-[#0052A4]/5 hover:text-[#0052A4] disabled:opacity-60"
+          >
+            <Plus className="h-4 w-4" /> Tambah video lanjutan
+          </button>
+        )}
+
         {penuh && (
-          <p className="text-[11px] text-slate-500">Batas maksimal {MAKS_MATERI} video materi tercapai.</p>
+          <p className="text-[11px] text-slate-500">Batas maksimal {MAKS_MATERI} video lanjutan tercapai.</p>
         )}
       </div>
 
@@ -791,10 +777,10 @@ export default function MateriVideo({
           onTutup={() => setEdit(null)}
           onSimpan={(m) =>
             edit === "baru"
-              ? simpanList([...materi, m], `Video materi "${m.judul}" ditambahkan dan tampil di ruang member.`)
+              ? simpanList([...materi, m], `Video lanjutan "${m.judul}" ditambahkan dan tampil di ruang member.`)
               : simpanList(
                   materi.map((x, j) => (j === edit ? m : x)),
-                  `Video materi "${m.judul}" tersimpan.`,
+                  `Video lanjutan "${m.judul}" tersimpan.`,
                 )
           }
         />

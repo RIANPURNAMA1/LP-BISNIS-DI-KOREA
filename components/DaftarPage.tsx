@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import { PENDIDIKAN_TERAKHIR } from "@/lib/validations";
 
 /* ------------------------------------------------------------------ */
 /* Data & tipe                                                         */
@@ -22,6 +23,7 @@ export type RegistrationPayload = {
   password: string;
   nama: string;
   jenisKelamin: "laki_laki" | "perempuan";
+  pendidikan: string;
   whatsapp: string;
   email: string;
   provinsi: string;
@@ -51,6 +53,7 @@ type FormState = {
   domisili: Domisili;
   nama: string;
   jenisKelamin: "" | "laki_laki" | "perempuan";
+  pendidikan: string;
   whatsapp: string;
   kodeWhatsapp: string; // kode negara, tanpa "+"
   email: string;
@@ -80,6 +83,7 @@ const initialForm: FormState = {
   domisili: "indonesia",
   nama: "",
   jenisKelamin: "",
+  pendidikan: "",
   whatsapp: "",
   kodeWhatsapp: "",
   email: "",
@@ -757,6 +761,7 @@ export default function DaftarPage({
 
       if (!form.nama.trim()) e.nama = req;
       if (!form.jenisKelamin) e.jenisKelamin = "Pilih jenis kelamin Anda.";
+      if (!form.pendidikan) e.pendidikan = "Pilih pendidikan terakhir Anda.";
 
       if (!form.whatsapp.trim()) e.whatsapp = req;
       else if (isLuar) {
@@ -856,6 +861,7 @@ export default function DaftarPage({
       password: form.password,
       nama: form.nama.trim(),
       jenisKelamin: form.jenisKelamin as "laki_laki" | "perempuan",
+      pendidikan: form.pendidikan,
       whatsapp: isLuar
         ? `+${kode} ${form.whatsapp.trim()}`
         : form.whatsapp.trim(),
@@ -1102,6 +1108,21 @@ export default function DaftarPage({
                           onChange={() => set("jenisKelamin", "perempuan")}
                         />
                       </div>
+                    </Field>
+
+                    <Field
+                      label="Pendidikan terakhir"
+                      required
+                      error={errors.pendidikan}
+                    >
+                      <SelectField
+                        id="pendidikan"
+                        value={form.pendidikan}
+                        onChange={(v) => set("pendidikan", v)}
+                        options={PENDIDIKAN_TERAKHIR.map((p) => ({ value: p, label: p }))}
+                        placeholder="Pilih pendidikan terakhir"
+                        error={errors.pendidikan}
+                      />
                     </Field>
 
                     <GroupTitle

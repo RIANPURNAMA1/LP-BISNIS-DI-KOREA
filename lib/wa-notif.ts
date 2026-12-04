@@ -1,13 +1,36 @@
 import prisma from "@/lib/db";
 import { SITE_URL } from "@/lib/site";
 import { getWaSnapshot, normalizeNumber, sendWaText } from "@/lib/whatsapp";
-import { getEmailSettings } from "@/lib/email";
 import { formatRupiah, getHarga, nominalBayar } from "@/lib/pembayaran";
+import {
+  MAKS_TEMPLATE_PESERTA,
+  isiTemplate,
+  templateBawaan,
+  templateHabisBawaan,
+  templateLunasBawaan,
+} from "@/lib/wa-template";
 
 export const KEY_NOTIF_ENABLED = "wa_notif_enabled";
 export const KEY_NOTIF_NUMBERS = "wa_notif_numbers";
 
-export type NotifSettings = { enabled: boolean; numbers: string[] };
+// Template lengkap pesan WA ke pendaftar baru. Kunci lama menyimpan kalimat pembuka saja,
+// dipakai hanya sebagai cadangan agar pengaturan sebelumnya tidak hilang.
+export const KEY_PESAN_PESERTA = "wa_pesan_peserta_template";
+const KEY_PEMBUKA_LAMA = "wa_pesan_peserta";
+export const KEY_PESAN_LUNAS = "wa_pesan_lunas_template";
+export const KEY_PESAN_HABIS = "wa_pesan_habis_template";
+export const MAKS_PESAN_PESERTA = MAKS_TEMPLATE_PESERTA;
+
+export type NotifSettings = {
+  enabled: boolean;
+  numbers: string[];
+  /** Template WA ke pendaftar baru (lihat lib/wa-template). */
+  pesanPeserta: string;
+  /** Template WA saat pembayaran dikonfirmasi. */
+  pesanLunas: string;
+  /** Template WA pengingat waktu bayar habis. */
+  pesanHabis: string;
+};
 
 /** Pecah teks (satu nomor per baris / dipisah koma) jadi daftar nomor unik & valid. */
 export function parseNumbers(input: string | string[]): string[] {
@@ -22,12 +45,27 @@ export function parseNumbers(input: string | string[]): string[] {
 
 export async function getNotifSettings(): Promise<NotifSettings> {
   const rows = await prisma.pengaturan.findMany({
-    where: { key: { in: [KEY_NOTIF_ENABLED, KEY_NOTIF_NUMBERS] } },
+    where: {
+      key: {
+        in: [
+          KEY_NOTIF_ENABLED,
+          KEY_NOTIF_NUMBERS,
+          KEY_PESAN_PESERTA,
+          KEY_PEMBUKA_LAMA,
+          KEY_PESAN_LUNAS,
+          KEY_PESAN_HABIS,
+        ],
+      },
+    },
   });
   const map = new Map(rows.map((r) => [r.key, r.value]));
   return {
     enabled: map.get(KEY_NOTIF_ENABLED) === "1",
     numbers: parseNumbers(map.get(KEY_NOTIF_NUMBERS) ?? ""),
+    pesanPeserta:
+      map.get(KEY_PESAN_PESERTA) || templateBawaan(map.get(KEY_PEMBUKA_LAMA) || undefined),
+    pesanLunas: map.get(KEY_PESAN_LUNAS) || templateLunasBawaan(),
+    pesanHabis: map.get(KEY_PESAN_HABIS) || templateHabisBawaan(),
   };
 }
 
@@ -35,6 +73,9 @@ export async function saveNotifSettings(s: NotifSettings) {
   const entries: [string, string][] = [
     [KEY_NOTIF_ENABLED, s.enabled ? "1" : "0"],
     [KEY_NOTIF_NUMBERS, s.numbers.join("\n")],
+    [KEY_PESAN_PESERTA, s.pesanPeserta.trim().slice(0, MAKS_PESAN_PESERTA)],
+    [KEY_PESAN_LUNAS, s.pesanLunas.trim().slice(0, MAKS_PESAN_PESERTA)],
+    [KEY_PESAN_HABIS, s.pesanHabis.trim().slice(0, MAKS_PESAN_PESERTA)],
   ];
   await prisma.$transaction(
     entries.map(([key, value]) =>
@@ -249,45 +290,31 @@ export async function notifyPesertaWa(p: {
   kodeBayar?: string | null;
   batasBayarAt?: Date | null;
 }) {
-  const s = await getEmailSettings().catch(() => null);
+  const [notif, harga] = await Promise.all([
+    getNotifSettings().catch(() => null),
+    getHarga(),
+  ]);
   const base = SITE_URL.replace(/\/+$/, "");
-  const pesan = (s?.message ?? "Selamat anda sudah terdaftar silahkan login disini.").replace(
-    /\{nama\}/gi,
-    p.nama
-  );
-  const harga = await getHarga();
-  await kirimWaPeserta(
-    p.whatsapp,
-    [
-      `*Selamat, ${p.nama}!*`,
-      "",
-      pesan,
-      "",
-      `Biaya aktivasi: ${formatRupiah(harga)}`,
-      `Nominal transfer (dengan kode unik): *${formatRupiah(nominalBayar(p.kodeBayar, harga))}*`,
-      "Mohon transfer persis sesuai nominal tersebut, 2 digit terakhir adalah kode unik Anda.",
-      ...(p.batasBayarAt ? [`Batas bayar: ${waktuJakarta(p.batasBayarAt)} (24 jam)`] : []),
-      "",
-      "Transfer biaya aktivasi, lalu upload bukti transfer di link berikut (login dulu dengan email & password Anda):",
-      `${base}/pembayaran`,
-    ],
-    "notifikasi peserta"
-  );
+  const pesan = isiTemplate(notif?.pesanPeserta || templateBawaan(), {
+    nama: p.nama,
+    harga: formatRupiah(harga),
+    nominal: formatRupiah(nominalBayar(p.kodeBayar, harga)),
+    kode: p.kodeBayar ?? "",
+    batas: p.batasBayarAt ? waktuJakarta(p.batasBayarAt) : undefined,
+    link: `${base}/pembayaran`,
+  });
+  await kirimWaPeserta(p.whatsapp, pesan.split("\n"), "notifikasi peserta");
 }
 
 /** Pembayaran aktivasi sudah diverifikasi: peserta boleh masuk ruang member. */
 export async function notifyPesertaWaLunas(p: { nama: string; whatsapp: string }) {
   const base = SITE_URL.replace(/\/+$/, "");
-  await kirimWaPeserta(
-    p.whatsapp,
-    [
-      `*Selamat, ${p.nama}! Pembayaran Anda sudah diverifikasi.*`,
-      "",
-      "Akun Anda sudah aktif. Silakan login ke Ruang Member Bisnis di Korea dan nikmati seluruh isinya:",
-      `${base}/login`,
-    ],
-    "notifikasi lunas peserta"
-  );
+  const notif = await getNotifSettings().catch(() => null);
+  const pesan = isiTemplate(notif?.pesanLunas || templateLunasBawaan(), {
+    nama: p.nama,
+    link: `${base}/login`,
+  });
+  await kirimWaPeserta(p.whatsapp, [pesan], "notifikasi lunas peserta");
 }
 
 /** Pengingat: batas 24 jam bayar sudah habis dan belum ada bukti yang diterima. */
@@ -296,18 +323,12 @@ export async function notifyPesertaWaBatasHabis(p: {
   whatsapp: string;
   nominal?: number;
 }) {
-  await kirimWaPeserta(
-    p.whatsapp,
-    [
-      `*Halo ${p.nama}, aktivasi akun Anda belum dibayar.*`,
-      "",
-      "Batas waktu 24 jam untuk pembayaran sudah habis dan kami belum menerima bukti transfer Anda.",
-      ...(p.nominal ? [`Nominal aktivasi Anda: *${formatRupiah(p.nominal)}*`] : []),
-      "",
-      "Segera selesaikan pembayaran agar akun aktif dan Anda bisa menikmati seluruh isi ruang member. Karena form pembayaran sudah tertutup, silakan balas pesan ini atau hubungi admin untuk dibukakan kembali.",
-    ],
-    "pengingat batas bayar"
-  );
+  const notif = await getNotifSettings().catch(() => null);
+  const pesan = isiTemplate(notif?.pesanHabis || templateHabisBawaan(), {
+    nama: p.nama,
+    nominal: p.nominal ? formatRupiah(p.nominal) : undefined,
+  });
+  await kirimWaPeserta(p.whatsapp, [pesan], "pengingat batas bayar");
 }
 
 export const TEST_MESSAGE =
