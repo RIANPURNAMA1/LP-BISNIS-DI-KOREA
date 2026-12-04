@@ -345,3 +345,27 @@ model StatusJoin {
 
   @@map("status_join")
 }
+
+// Permintaan perbaikan / fitur baru yang diajukan admin lewat halaman Dokumentasi fitur.
+model PermintaanFitur {
+  id               Int      @id @default(autoincrement())
+  jenis            String   @db.VarChar(20)
+  menu             String   @default("") @db.VarChar(60)
+  fitur            String   @default("") @db.VarChar(80)
+  judul            String   @db.VarChar(160)
+  deskripsi        String   @db.LongText
+  prioritas        String   @default("sedang") @db.VarChar(10)
+  status           String   @default("baru") @db.VarChar(15)
+  catatanDeveloper String   @default("") @map("catatan_developer") @db.Text
+  pengaju          String   @default("") @db.VarChar(255)
+  /// Kartu di Task Manager (kosong = belum terkirim).
+  cardId           String?  @map("card_id") @db.VarChar(40)
+  cardUrl          String   @default("") @map("card_url") @db.VarChar(500)
+  /// Kapan status menjadi selesai (kosong bila belum / dibuka kembali).
+  selesaiAt        DateTime? @map("selesai_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("permintaan_fitur")
+}

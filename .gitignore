@@ -24,3 +24,5 @@ storage/thumbnail/*
 # Foto profil peserta (data pribadi, jangan di-commit)
 storage/foto-profil/*
 !storage/foto-profil/.gitkeep
+
+storage/permintaan-fitur/*

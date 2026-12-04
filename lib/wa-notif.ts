@@ -225,6 +225,33 @@ export async function notifyPembayaranMasuk(p: {
   }
 }
 
+/** Notifikasi permintaan perbaikan fitur dari admin. Tidak pernah melempar error. */
+export async function notifyPermintaanFitur(p: {
+  id: number;
+  jenis: string;
+  prioritas: string;
+  judul: string;
+  menu?: string;
+  pengaju?: string;
+}) {
+  try {
+    if (getWaSnapshot().status !== "connected") return;
+    const settings = await getNotifSettings();
+    if (!settings.enabled || settings.numbers.length === 0) return;
+    const lines = [
+      "*Permintaan perbaikan fitur*",
+      `${p.judul}`,
+      `Jenis: ${p.jenis} | Prioritas: ${p.prioritas}`,
+      ...(p.menu ? [`Menu: ${p.menu}`] : []),
+      ...(p.pengaju ? [`Diajukan oleh: ${p.pengaju}`] : []),
+      `${SITE_URL}/admin/dokumentasi`,
+    ];
+    await sendWaText(settings.numbers, lines.join("\n"));
+  } catch (e) {
+    console.error("[wa] notifikasi permintaan fitur error:", e);
+  }
+}
+
 /** Notifikasi peserta masuk waitinglist ke admin. Tidak pernah melempar error. */
 export async function notifyWaitinglistBaru(p: {
   nama: string;

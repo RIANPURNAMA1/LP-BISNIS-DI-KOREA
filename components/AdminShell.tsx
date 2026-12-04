@@ -17,6 +17,7 @@ import {
   Video,
   Settings,
   UserCircle2,
+  BookOpen,
   Ticket,
   Eye,
   ChevronDown,
@@ -38,6 +39,7 @@ const NAV_ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/notifikasi", label: "Notifikasi WA", icon: BellRing },
   { href: "/admin/email", label: "Notifikasi Email", icon: Mail },
   { href: "/admin/profil", label: "Profil", icon: UserCircle2 },
+  { href: "/admin/dokumentasi", label: "Dokumentasi Fitur", icon: BookOpen },
 ];
 
 /** Tooltip di sebelah kanan ikon; fixed supaya tidak terpotong area scroll sidebar. */

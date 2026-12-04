@@ -401,3 +401,8 @@ html {
     animation: none;
   }
 }
+
+/* Editor deskripsi (BlockNote) di halaman admin Dokumentasi */
+.bn-tulis .bn-editor { min-height: 220px; }
+.bn-baca .bn-editor { padding-inline: 0.5rem; }
+.bn-baca .bn-container { --bn-colors-editor-background: transparent; }
