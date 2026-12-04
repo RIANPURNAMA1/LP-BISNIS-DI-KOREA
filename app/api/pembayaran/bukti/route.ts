@@ -12,6 +12,7 @@ import {
   METODE_BAYAR,
   buktiUrl,
   channelOptions,
+  getHarga,
   nominalBayar,
   pastikanKodeBayar,
   type MetodeBayar,
@@ -98,7 +99,7 @@ export async function POST(req: NextRequest) {
 
     // Nominal transfer = harga + kode unik peserta (mis. 99.011).
     const kodeBayar = await pastikanKodeBayar(peserta.id);
-    const jumlah = nominalBayar(kodeBayar);
+    const jumlah = nominalBayar(kodeBayar, await getHarga());
     const pembayaran = await prisma.pembayaranKonsultasi.create({
       data: {
         pendaftaranId: peserta.id,

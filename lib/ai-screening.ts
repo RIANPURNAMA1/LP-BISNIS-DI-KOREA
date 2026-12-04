@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import {
   KODE_BAYAR_RE,
   fileNameFromBukti,
+  getHarga,
   getRekening,
   nominalBayar,
 } from "@/lib/pembayaran";
@@ -179,7 +180,7 @@ async function proses(pembayaranId: number): Promise<{ hasil: HasilAi; catatan: 
     const rekening = await getRekening();
     // Nominal harus persis harga + kode unik peserta (mis. 99.011). Kode unik ikut
     // dicek lewat nominal, jadi tidak lagi dibaca dari berita transfer.
-    const nominalHarus = nominalBayar(row.kodeBayar);
+    const nominalHarus = nominalBayar(row.kodeBayar, await getHarga());
     const cocokNominal = row.jumlah === nominalHarus && hasil.nominal === nominalHarus;
     const cocokTujuan =
       !!digits(rekening.bankNo) && digits(hasil.tujuanRekening) === digits(rekening.bankNo);

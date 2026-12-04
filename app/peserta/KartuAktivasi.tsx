@@ -16,6 +16,8 @@ type Props = {
   grupUmum: { nama: string; deskripsi: string; url: string };
   pembayaran: PembayaranRingkas | null;
   kodeBayar: string;
+  /** Harga aktivasi dasar (diatur admin), belum termasuk kode unik. */
+  harga: number;
   batasBayarAt: string | null;
 };
 
@@ -35,9 +37,9 @@ export default function KartuAktivasi(props: Props) {
 
   return (
     <>
-      <section className="mb-8 rounded-md border border-[#0052A4]/20 bg-white dark:bg-slate-900 p-6 shadow-sm">
+      <section className="mb-8 max-lg:rounded-3xl rounded-md border border-[#0052A4]/20 bg-white dark:bg-slate-900 p-6 shadow-sm">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-[#0052A4]/10 dark:bg-sky-400/15 text-[#0052A4] dark:text-sky-400">
+          <span className="grid h-11 w-11 shrink-0 place-items-center max-lg:rounded-2xl rounded-md bg-[#0052A4]/10 dark:bg-sky-400/15 text-[#0052A4] dark:text-sky-400">
             <CreditCard className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
@@ -45,26 +47,26 @@ export default function KartuAktivasi(props: Props) {
               <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
                 {habis ? "Waktu aktivasi sudah habis" : "Selesaikan pembayaran untuk aktivasi akun"}
               </h2>
-              <span className="rounded-md bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
+              <span className="max-lg:rounded-full rounded-md bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
                 Belum aktif
               </span>
             </div>
             {!habis && (
               <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-                Transfer biaya layanan <b className="text-slate-900 dark:text-slate-50">{formatRupiah(nominalBayar(props.kodeBayar))}</b>{" "}
+                Transfer biaya layanan <b className="text-slate-900 dark:text-slate-50">{formatRupiah(nominalBayar(props.kodeBayar, props.harga))}</b>{" "}
                 lalu unggah bukti transfer. Setelah admin memverifikasi, video, grup, dan jadwal
                 konsultasi lanjutan otomatis terbuka.
               </p>
             )}
             <div className="mt-4">
-              <BatasBayarInfo kodeBayar={props.kodeBayar} sisaMs={sisaMs} habis={habis} />
+              <BatasBayarInfo kodeBayar={props.kodeBayar} harga={props.harga} sisaMs={sisaMs} habis={habis} />
             </div>
             {!habis && (
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setBuka(true)}
-                  className="inline-flex items-center gap-2 rounded-md bg-[#0052A4] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#00438a]"
+                  className="inline-flex items-center gap-2 max-lg:rounded-2xl rounded-md bg-[#0052A4] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#00438a]"
                 >
                   Aktivasi Akun Peserta <ArrowRight className="h-4 w-4" />
                 </button>

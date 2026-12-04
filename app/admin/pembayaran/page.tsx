@@ -18,7 +18,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
-  HARGA_KONSULTASI,
   STATUS_BAYAR,
   formatRupiah,
   type StatusBayar,
@@ -326,7 +325,7 @@ export default function AdminPembayaran() {
         <div>
           <h2 className="text-lg font-bold text-slate-900">Pembayaran Konsultasi Online</h2>
           <p className="mt-1 text-sm leading-6 text-slate-500">
-            Periksa bukti transfer peserta ({formatRupiah(HARGA_KONSULTASI)}), lalu verifikasi atau
+            Periksa bukti transfer peserta, lalu verifikasi atau
             tolak. Peserta akan mendapat email setelah disetujui.
           </p>
         </div>

@@ -31,6 +31,8 @@ type Props = {
   grupUmum: { nama: string; deskripsi: string; url: string };
   pembayaran: PembayaranRingkas | null;
   kodeBayar: string;
+  /** Harga aktivasi dasar (diatur admin), belum termasuk kode unik. */
+  harga: number;
   /** ISO string; null = data lama tanpa batas waktu. */
   batasBayarAt: string | null;
   /** Dipakai saat form tampil di popup: tutup popup alih-alih pindah halaman. */
@@ -48,6 +50,7 @@ export default function FormAktivasi({
   grupUmum,
   pembayaran,
   kodeBayar,
+  harga,
   batasBayarAt,
   onSelesai,
 }: Props) {
@@ -135,14 +138,14 @@ export default function FormAktivasi({
           </h1>
           <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
             Untuk masuk ke ruang member, transfer biaya layanan{" "}
-            <b className="text-slate-900 dark:text-slate-50">{formatRupiah(nominalBayar(kodeBayar))}</b> lalu unggah
+            <b className="text-slate-900 dark:text-slate-50">{formatRupiah(nominalBayar(kodeBayar, harga))}</b> lalu unggah
             bukti transfernya. Akun Anda aktif setelah admin memverifikasi pembayaran.
           </p>
         </div>
       </section>
 
       {!dikonfirmasi && !menunggu && (
-        <BatasBayarInfo kodeBayar={kodeBayar} sisaMs={sisaMs} habis={habis} />
+        <BatasBayarInfo kodeBayar={kodeBayar} harga={harga} sisaMs={sisaMs} habis={habis} />
       )}
 
       {dikonfirmasi ? (
@@ -241,7 +244,7 @@ export default function FormAktivasi({
                 <div className="flex justify-between gap-4 border-t border-slate-200 dark:border-slate-700 pt-2">
                   <dt className="text-slate-500 dark:text-slate-400">Jumlah</dt>
                   <dd className="font-bold text-[#0052A4] dark:text-sky-400">
-                    {formatRupiah(nominalBayar(kodeBayar))}
+                    {formatRupiah(nominalBayar(kodeBayar, harga))}
                   </dd>
                 </div>
               </dl>

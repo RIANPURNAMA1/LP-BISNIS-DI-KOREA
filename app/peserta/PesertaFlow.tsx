@@ -464,7 +464,7 @@ export default function PesertaFlow({
     terkunci
       ? {
           judul: "Aktifkan akun Anda",
-          teks: "Video, materi, dan grup terbuka setelah pembayaran diverifikasi admin.",
+          teks: "Video pengarahan, video lanjutan, dan grup terbuka setelah pembayaran diverifikasi admin.",
           icon: Lock,
         }
       : !videoDone
@@ -624,7 +624,7 @@ export default function PesertaFlow({
                         {
                           key: "materi",
                           icon: Layers,
-                          judul: `Video materi lanjutan (${materiTersedia})`,
+                          judul: `Video lanjutan (${materiTersedia})`,
                           state: (materiTerbuka ? "active" : "locked") as StepState,
                           label: materiTerbuka ? "Terbuka · tonton sekarang" : undefined,
                           aksi: lihatMateri,
@@ -687,7 +687,7 @@ export default function PesertaFlow({
             {daftarMateri.length > 0 && (
               <section>
                 <div className="mb-3 flex items-baseline justify-between gap-3">
-                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">Video materi</h2>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">Video lanjutan</h2>
                   <button
                     type="button"
                     onClick={lihatMateri}
@@ -702,7 +702,7 @@ export default function PesertaFlow({
                       key={`${i}-${m.url}`}
                       type="button"
                       onClick={lihatMateri}
-                      aria-label={materiTerbuka ? `Tonton materi ${i + 1}: ${m.judul}` : `Materi ${i + 1} terkunci`}
+                      aria-label={materiTerbuka ? `Tonton video ${i + 1}: ${m.judul}` : `Video ${i + 1} terkunci`}
                       className={`w-[220px] shrink-0 snap-start rounded-3xl bg-white p-2 text-left shadow-sm ring-1 ring-slate-200/60 transition active:scale-[0.98] dark:bg-slate-900 dark:ring-slate-800 ${FOCUS}`}
                     >
                       <span className="relative block aspect-video overflow-hidden rounded-2xl bg-slate-900">
@@ -720,7 +720,7 @@ export default function PesertaFlow({
                       </span>
                       <span className="block px-1.5 pb-1.5 pt-2.5">
                         <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#0052A4] dark:text-sky-400">
-                          Materi {i + 1}
+                          Video {i + 1}
                         </span>
                         <span className="mt-0.5 line-clamp-2 text-sm font-semibold leading-5 text-slate-900 dark:text-slate-50">
                           {m.judul}

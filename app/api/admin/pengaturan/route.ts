@@ -2,7 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/guard";
 import prisma from "@/lib/db";
 import { KEY_GRUP_KONSULTASI, KEY_GRUP_UMUM, getGrupLinks } from "@/lib/grup";
-import { KEY_REKENING, getRekening, type Rekening } from "@/lib/pembayaran";
+import {
+  HARGA_MAKS,
+  HARGA_MIN,
+  KEY_HARGA,
+  KEY_REKENING,
+  getHarga,
+  getRekening,
+  type Rekening,
+} from "@/lib/pembayaran";
 
 export const dynamic = "force-dynamic";
 
@@ -33,10 +41,10 @@ export async function GET() {
   try {
     const session = await requireAdmin();
     if (!session?.user) return unauthorized();
-    const [links, rekening] = await Promise.all([getGrupLinks(), getRekening()]);
+    const [links, rekening, harga] = await Promise.all([getGrupLinks(), getRekening(), getHarga()]);
     return NextResponse.json({
       success: true,
-      data: { ...links, rekening },
+      data: { ...links, rekening, harga },
     });
   } catch (error) {
     console.error("GET /api/admin/pengaturan error:", error);
@@ -61,7 +69,22 @@ export async function PUT(req: NextRequest) {
       const error = validateLink(body.grupKonsultasi, "Link grup Konsultasi Online");
       if (error) return NextResponse.json({ success: false, error }, { status: 400 });
     }
+    if (Object.prototype.hasOwnProperty.call(body, "harga")) {
+      const h = Number(body.harga);
+      if (!Number.isInteger(h) || h < HARGA_MIN || h > HARGA_MAKS) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Harga aktivasi harus bilangan bulat antara Rp${HARGA_MIN.toLocaleString("id-ID")} dan Rp${HARGA_MAKS.toLocaleString("id-ID")}.`,
+          },
+          { status: 400 }
+        );
+      }
+    }
     const entries: [string, string][] = [];
+    if (Object.prototype.hasOwnProperty.call(body, "harga")) {
+      entries.push([KEY_HARGA, String(Number(body.harga))]);
+    }
     if (Object.prototype.hasOwnProperty.call(body, "umum")) {
       entries.push([KEY_GRUP_UMUM, String(body.umum ?? "").trim()]);
     }

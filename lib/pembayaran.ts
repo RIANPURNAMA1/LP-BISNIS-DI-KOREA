@@ -2,6 +2,10 @@ import crypto from "crypto";
 import prisma from "@/lib/db";
 import {
   BATAS_BAYAR_JAM,
+  HARGA_KONSULTASI,
+  HARGA_MAKS,
+  HARGA_MIN,
+  KEY_HARGA,
   KEY_REKENING,
   KODE_BAYAR_RE,
   REKENING_KOSONG,
@@ -107,4 +111,11 @@ export async function getRekening(): Promise<Rekening> {
     bankNo: map.get(KEY_REKENING.bankNo) ?? REKENING_KOSONG.bankNo,
     bankAtasNama: map.get(KEY_REKENING.bankAtasNama) ?? REKENING_KOSONG.bankAtasNama,
   };
+}
+
+/** Harga aktivasi yang berlaku (diatur admin); kembali ke harga bawaan bila belum/tidak valid. */
+export async function getHarga(): Promise<number> {
+  const row = await prisma.pengaturan.findUnique({ where: { key: KEY_HARGA } });
+  const n = Number(row?.value);
+  return Number.isInteger(n) && n >= HARGA_MIN && n <= HARGA_MAKS ? n : HARGA_KONSULTASI;
 }

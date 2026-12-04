@@ -2,7 +2,7 @@ import prisma from "@/lib/db";
 import { SITE_URL } from "@/lib/site";
 import { getWaSnapshot, normalizeNumber, sendWaText } from "@/lib/whatsapp";
 import { getEmailSettings } from "@/lib/email";
-import { formatRupiah, HARGA_KONSULTASI, nominalBayar } from "@/lib/pembayaran";
+import { formatRupiah, getHarga, nominalBayar } from "@/lib/pembayaran";
 
 export const KEY_NOTIF_ENABLED = "wa_notif_enabled";
 export const KEY_NOTIF_NUMBERS = "wa_notif_numbers";
@@ -255,6 +255,7 @@ export async function notifyPesertaWa(p: {
     /\{nama\}/gi,
     p.nama
   );
+  const harga = await getHarga();
   await kirimWaPeserta(
     p.whatsapp,
     [
@@ -262,8 +263,8 @@ export async function notifyPesertaWa(p: {
       "",
       pesan,
       "",
-      `Biaya aktivasi: ${formatRupiah(HARGA_KONSULTASI)}`,
-      `Nominal transfer (dengan kode unik): *${formatRupiah(nominalBayar(p.kodeBayar))}*`,
+      `Biaya aktivasi: ${formatRupiah(harga)}`,
+      `Nominal transfer (dengan kode unik): *${formatRupiah(nominalBayar(p.kodeBayar, harga))}*`,
       "Mohon transfer persis sesuai nominal tersebut, 2 digit terakhir adalah kode unik Anda.",
       ...(p.batasBayarAt ? [`Batas bayar: ${waktuJakarta(p.batasBayarAt)} (24 jam)`] : []),
       "",

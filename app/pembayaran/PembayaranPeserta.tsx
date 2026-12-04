@@ -11,6 +11,8 @@ type Props = {
   grupUmum: { nama: string; deskripsi: string; url: string };
   pembayaran: PembayaranRingkas | null;
   kodeBayar: string;
+  /** Harga aktivasi dasar (diatur admin), belum termasuk kode unik. */
+  harga: number;
   /** ISO string; null = data lama tanpa batas waktu. */
   batasBayarAt: string | null;
 };

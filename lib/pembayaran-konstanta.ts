@@ -1,6 +1,10 @@
 /** Konstanta pembayaran yang aman dipakai di komponen client (tanpa akses database). */
 
+/** Harga aktivasi bawaan; bisa diubah admin lewat Pengaturan (kunci KEY_HARGA). */
 export const HARGA_KONSULTASI = 99000;
+export const KEY_HARGA = "pembayaran_harga";
+export const HARGA_MIN = 1000;
+export const HARGA_MAKS = 100_000_000;
 export const NAMA_LAYANAN = "Konsultasi Online";
 
 /** Batas bayar aktivasi sejak pendaftaran (jam). Lewat dari ini = form bayar terkunci. */
@@ -14,8 +18,8 @@ export const BATAS_BAYAR_JAM = 24;
 export const KODE_BAYAR_RE = /^(0[1-9]|[1-9]\d)$/;
 
 /** Nominal yang harus ditransfer peserta = harga + kode unik. Tanpa kode valid = harga dasar. */
-export function nominalBayar(kode?: string | null) {
-  return HARGA_KONSULTASI + (kode && KODE_BAYAR_RE.test(kode) ? Number(kode) : 0);
+export function nominalBayar(kode?: string | null, harga: number = HARGA_KONSULTASI) {
+  return harga + (kode && KODE_BAYAR_RE.test(kode) ? Number(kode) : 0);
 }
 
 export const METODE_BAYAR = ["bank"] as const;

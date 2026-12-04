@@ -32,16 +32,18 @@ function formatSisa(ms: number) {
 /** Nominal transfer dengan kode unik (mis. Rp99.011) + sisa waktu (atau pesan habis). */
 export default function BatasBayarInfo({
   kodeBayar,
+  harga,
   sisaMs,
   habis,
 }: {
   kodeBayar: string;
+  harga: number;
   sisaMs: number | null;
   habis: boolean;
 }) {
   if (habis) {
     return (
-      <div className="flex items-start gap-3 rounded-md border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 p-4">
+      <div className="flex items-start gap-3 max-lg:rounded-2xl rounded-md border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 p-4">
         <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
         <p className="text-sm leading-6 text-red-700 dark:text-red-300">
           Batas 24 jam untuk aktivasi akun sudah habis. Silakan hubungi admin untuk dibantu.
@@ -52,12 +54,12 @@ export default function BatasBayarInfo({
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {kodeBayar && (
-        <div className="rounded-md border border-[#0052A4]/20 bg-white dark:bg-slate-900 p-4">
+        <div className="max-lg:rounded-2xl rounded-md border border-[#0052A4]/20 bg-white dark:bg-slate-900 p-4">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Nominal transfer (sudah termasuk kode unik)
           </p>
           <p className="mt-1 font-mono text-lg font-bold tracking-wide text-[#0052A4] dark:text-sky-400">
-            {formatRupiah(nominalBayar(kodeBayar))}
+            {formatRupiah(nominalBayar(kodeBayar, harga))}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Transfer persis sesuai nominal ini. Kode unik: {kodeBayar}
@@ -65,7 +67,7 @@ export default function BatasBayarInfo({
         </div>
       )}
       {sisaMs !== null && (
-        <div className="rounded-md border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-4">
+        <div className="max-lg:rounded-2xl rounded-md border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-4">
           <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
             <Clock className="h-3.5 w-3.5" /> Sisa waktu bayar (24 jam)
           </p>

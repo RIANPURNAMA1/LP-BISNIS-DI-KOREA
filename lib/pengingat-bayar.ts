@@ -2,6 +2,7 @@ import prisma from "@/lib/db";
 import { notifyBatasBayarHabis } from "@/lib/email";
 import { notifyPesertaWaBatasHabis } from "@/lib/wa-notif";
 import { nominalBayar } from "@/lib/pembayaran-konstanta";
+import { getHarga } from "@/lib/pembayaran";
 
 /**
  * Pengingat "waktu bayar habis": dikirim SEKALI ke peserta yang batas bayar 24 jamnya
@@ -44,7 +45,7 @@ export async function jalankanPengingatBayar() {
       });
       if (klaim.count === 0) continue;
 
-      const nominal = nominalBayar(p.kodeBayar);
+      const nominal = nominalBayar(p.kodeBayar, await getHarga());
       await Promise.all([
         notifyBatasBayarHabis({ nama: p.nama, email: p.email, nominal }),
         notifyPesertaWaBatasHabis({ nama: p.nama, whatsapp: p.whatsapp, nominal }),

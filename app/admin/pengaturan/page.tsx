@@ -17,6 +17,7 @@ type Settings = {
   umum: string;
   grupKonsultasi: string;
   rekening: Rekening;
+  harga: string;
 };
 type Message = { type: "success" | "error"; text: string };
 
@@ -39,6 +40,7 @@ export default function PengaturanGrup() {
     umum: "",
     grupKonsultasi: "",
     rekening: rekeningKosong,
+    harga: "",
   });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -62,6 +64,7 @@ export default function PengaturanGrup() {
           umum: json.data.umum ?? "",
           grupKonsultasi: json.data.grupKonsultasi ?? "",
           rekening: { ...rekeningKosong, ...(json.data.rekening ?? {}) },
+          harga: String((json.data as { harga?: number }).harga ?? ""),
         });
       })
       .catch((err) => {
@@ -92,6 +95,7 @@ export default function PengaturanGrup() {
           umum: form.umum.trim(),
           grupKonsultasi: form.grupKonsultasi.trim(),
           rekening: form.rekening,
+          harga: Number(form.harga.replace(/\D/g, "")),
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -187,6 +191,35 @@ export default function PengaturanGrup() {
               Grup ini muncul di dashboard peserta setelah akun aktif (pembayaran terverifikasi).
             </p>
           </div>
+        </div>
+      </section>
+
+      <section className={card}>
+        <div className={cardHead}>
+          <span className={iconBox}>
+            <CreditCard className="h-4 w-4" />
+          </span>
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Harga aktivasi</h3>
+            <p className="text-[11px] text-slate-500">
+              Biaya aktivasi akun peserta. Nominal transfer = harga + kode unik 2 digit.
+            </p>
+          </div>
+        </div>
+        <div className="p-5">
+          <label className={labelCls} htmlFor="harga">Harga (Rp)</label>
+          <input
+            id="harga"
+            inputMode="numeric"
+            className={`${inputCls} sm:max-w-xs`}
+            value={form.harga ? Number(form.harga.replace(/\D/g, "")).toLocaleString("id-ID") : ""}
+            placeholder="99.000"
+            onChange={(e) => setForm((prev) => ({ ...prev, harga: e.target.value.replace(/\D/g, "") }))}
+          />
+          <p className="mt-1.5 text-[11px] text-slate-500">
+            Berlaku untuk pendaftar berikutnya dan yang belum mengirim bukti. Bukti yang sudah dikirim
+            tetap memakai nominal saat dikirim.
+          </p>
         </div>
       </section>
 

@@ -87,7 +87,7 @@ function PemutarMateri({
         <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
-              Materi {no} dari {daftar.length}
+              Video {no} dari {daftar.length}
             </p>
             <p className="truncate text-sm font-bold text-white">{m.judul}</p>
           </div>
@@ -146,7 +146,7 @@ function PemutarMateri({
               onClick={() => berikutnya !== null && onPilih(berikutnya)}
               className={`inline-flex items-center gap-1.5 rounded-md bg-[#0052A4] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#00438a] disabled:invisible ${FOCUS}`}
             >
-              Materi berikutnya <ChevronRight className="h-4 w-4" />
+              Video berikutnya <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -219,7 +219,7 @@ export default function VideoMateri({
         >
           <LockOpen className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            <b>Semua {daftar.length} video materi sudah terbuka.</b> Tonton dengan urutan bebas dan
+            <b>Semua {daftar.length} video lanjutan sudah terbuka.</b> Tonton dengan urutan bebas dan
             putar ulang kapan saja.
           </span>
         </p>
@@ -227,7 +227,7 @@ export default function VideoMateri({
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
           <h3 id="judul-materi" className="text-base font-semibold text-slate-900 dark:text-slate-50">
-            Materi lanjutan
+            Video lanjutan
           </h3>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
             {terbuka
@@ -249,7 +249,7 @@ export default function VideoMateri({
                 type="button"
                 onClick={() => buka(i)}
                 disabled={!terbuka}
-                aria-label={terbuka ? `Putar materi ${no}: ${m.judul}` : `Materi ${no} terkunci`}
+                aria-label={terbuka ? `Putar video ${no}: ${m.judul}` : `Video ${no} terkunci`}
                 className={`group flex h-full w-full gap-3 overflow-hidden rounded-md border border-slate-200 bg-white p-2.5 text-left transition-all dark:border-slate-700 dark:bg-slate-900 sm:flex-col sm:gap-0 sm:p-0 ${
                   terbuka
                     ? "hover:-translate-y-0.5 hover:border-[#0052A4]/40 hover:shadow-md dark:hover:border-sky-400/40"
@@ -260,7 +260,7 @@ export default function VideoMateri({
                   <Thumbnail m={m} no={no} />
                   <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
                   <span className="absolute left-1.5 top-1.5 rounded bg-slate-950/70 px-1.5 py-0.5 text-[10px] font-semibold text-white sm:left-2 sm:top-2 sm:text-[11px]">
-                    Materi {no}
+                    Video {no}
                   </span>
                   {terbuka && sudah && (
                     <span className="absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded bg-emerald-500 px-1.5 py-0.5 text-[10px] font-semibold text-white sm:right-2 sm:top-2 sm:text-[11px]">

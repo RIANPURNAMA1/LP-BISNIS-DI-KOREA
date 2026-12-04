@@ -6,11 +6,11 @@ import prisma from "@/lib/db";
 import { requirePesertaAktif } from "@/lib/guard";
 import {
   BUKTI_EXTENSIONS,
-  HARGA_KONSULTASI,
   MAX_BUKTI_SIZE,
   METODE_BAYAR,
   buktiUrl,
   channelOptions,
+  getHarga,
   nominalBayar,
   pastikanKodeBayar,
   type MetodeBayar,
@@ -55,7 +55,7 @@ export async function GET() {
         profil: { nama: p.nama, whatsapp: p.whatsapp, email: p.email },
         videoSelesai: !!p.videoSelesaiAt,
         konsultasiSelesai: !!p.konsultasiAt,
-        harga: HARGA_KONSULTASI,
+        harga: await getHarga(),
         pembayaran: terakhir
           ? {
               id: terakhir.id,
@@ -157,7 +157,7 @@ export async function POST(req: NextRequest) {
         namaChannel,
         namaPengirim,
         buktiBayar: buktiUrl(fileName),
-        jumlah: nominalBayar(kodeBayar),
+        jumlah: nominalBayar(kodeBayar, await getHarga()),
         kodeBayar,
         status: "menunggu",
       },

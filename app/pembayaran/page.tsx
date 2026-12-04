@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/db";
 import { requirePeserta } from "@/lib/guard";
-import { getRekening, pastikanKodeBayar, ringkasPembayaran } from "@/lib/pembayaran";
+import { getHarga, getRekening, pastikanKodeBayar, ringkasPembayaran } from "@/lib/pembayaran";
 import { getGrupUmum } from "@/lib/grup";
 import PembayaranPeserta from "./PembayaranPeserta";
 
@@ -17,7 +17,7 @@ export default async function PembayaranPage() {
   const peserta = await requirePeserta();
   if (!peserta) redirect("/login");
 
-  const [p, terakhir, rekening, grupUmum] = await Promise.all([
+  const [p, terakhir, rekening, grupUmum, harga] = await Promise.all([
     prisma.pendaftaran.findUnique({
       where: { id: peserta.id },
       select: {
@@ -34,6 +34,7 @@ export default async function PembayaranPage() {
     }),
     getRekening(),
     getGrupUmum(),
+    getHarga(),
   ]);
 
   if (!p) redirect("/login");
@@ -54,6 +55,7 @@ export default async function PembayaranPage() {
       grupUmum={grupUmum}
       pembayaran={ringkasPembayaran(terakhir)}
       kodeBayar={kodeBayar}
+      harga={harga}
       batasBayarAt={p.batasBayarAt?.toISOString() ?? null}
     />
   );

@@ -2,7 +2,7 @@ import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
 import { getGrupUmum } from "@/lib/grup";
 import { DEFAULT_ARAHAN, getKontenPeserta } from "@/lib/jadwal";
-import { getRekening, pastikanKodeBayar, ringkasPembayaran } from "@/lib/pembayaran";
+import { getHarga, getRekening, pastikanKodeBayar, ringkasPembayaran } from "@/lib/pembayaran";
 import PesertaFlow from "./PesertaFlow";
 import StatusVerifikasi from "./StatusVerifikasi";
 import KartuAktivasi from "./KartuAktivasi";
@@ -14,7 +14,7 @@ export default async function PesertaPage() {
   // Gerbang akses dijaga layout /peserta. Sesi dipakai untuk menyapa peserta.
   const session = await auth();
   const id = parseInt((session?.user as { id?: string } | undefined)?.id ?? "", 10);
-  const [konten, p, jadwalAktif, waitinglist, pembayaranTerakhir, rekening] =
+  const [konten, p, jadwalAktif, waitinglist, pembayaranTerakhir, rekening, harga] =
     await Promise.all([
       getKontenPeserta(),
       prisma.pendaftaran.findUnique({
@@ -51,6 +51,7 @@ export default async function PesertaPage() {
         orderBy: { id: "desc" },
       }),
       getRekening(),
+      getHarga(),
     ]);
   const nama = p?.nama || session?.user?.name || "Peserta";
   // Data lama mungkin punya konsultasiAt dari checkout Rp29.900: tanpa posisi,
@@ -123,6 +124,7 @@ export default async function PesertaPage() {
             grupUmum={grupUmum}
             pembayaran={pembayaranRingkas}
             kodeBayar={kodeBayar}
+            harga={harga}
             batasBayarAt={p.batasBayarAt?.toISOString() ?? null}
           />
         )}
