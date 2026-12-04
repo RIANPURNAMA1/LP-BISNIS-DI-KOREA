@@ -336,6 +336,13 @@ export default function NotifikasiWA() {
                 Koneksi tersimpan di server dan pulih otomatis jika server restart.
               </div>
             )}
+            {connected && !wa?.settings.enabled && (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                WhatsApp sudah terhubung, tetapi notifikasi masih <b>nonaktif</b>. Centang &quot;Kirim
+                notifikasi&quot; di langkah 2, isi nomor tujuan, lalu klik <b>Simpan</b>.
+              </div>
+            )}
           </div>
         </section>
 
@@ -450,7 +457,7 @@ Nama: Rian Purnama
 WhatsApp: +6282118364415 (https://wa.me/6282118364415)
 Bank: BCA
 Nama pengirim: RIAN PURNAMA
-Jumlah: Rp29.900
+Jumlah: Rp99.000
 
 Lihat bukti: https://domain-anda/api/bukti-bayar/xxx.jpg
 Verifikasi: https://domain-anda/admin/pembayaran`}</pre>

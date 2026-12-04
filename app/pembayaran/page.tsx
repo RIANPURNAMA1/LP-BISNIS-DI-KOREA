@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/db";
 import { requirePeserta } from "@/lib/guard";
-import { getRekening, ringkasPembayaran } from "@/lib/pembayaran";
+import { getRekening, pastikanKodeBayar, ringkasPembayaran } from "@/lib/pembayaran";
 import { getGrupUmum } from "@/lib/grup";
 import PembayaranPeserta from "./PembayaranPeserta";
 
@@ -20,7 +20,13 @@ export default async function PembayaranPage() {
   const [p, terakhir, rekening, grupUmum] = await Promise.all([
     prisma.pendaftaran.findUnique({
       where: { id: peserta.id },
-      select: { nama: true, whatsapp: true, email: true, aksesAktifAt: true },
+      select: {
+        nama: true,
+        whatsapp: true,
+        email: true,
+        aksesAktifAt: true,
+        batasBayarAt: true,
+      },
     }),
     prisma.pembayaranKonsultasi.findFirst({
       where: { pendaftaranId: peserta.id },
@@ -36,6 +42,9 @@ export default async function PembayaranPage() {
   // menampilkan card status + video/grup terkunci saat masih menunggu).
   if (p.aksesAktifAt || terakhir?.status === "menunggu") redirect("/peserta");
 
+  // Kode unik transaksi (dibuat saat daftar; data lama dibuatkan di sini).
+  const kodeBayar = await pastikanKodeBayar(peserta.id);
+
   return (
     <PembayaranPeserta
       nama={p.nama}
@@ -44,6 +53,8 @@ export default async function PembayaranPage() {
       rekening={rekening}
       grupUmum={grupUmum}
       pembayaran={ringkasPembayaran(terakhir)}
+      kodeBayar={kodeBayar}
+      batasBayarAt={p.batasBayarAt?.toISOString() ?? null}
     />
   );
 }

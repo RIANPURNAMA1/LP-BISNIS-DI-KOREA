@@ -57,6 +57,11 @@ export async function POST(req: NextRequest) {
     await writeFile(path.join(DIR, fileName), Buffer.from(await blob.arrayBuffer()));
     const url = `${THUMB_PREFIX}${fileName}`;
 
+    // Thumbnail untuk video materi: hanya simpan file, dipasang lewat /api/admin/video/materi.
+    if (String(form?.get("tujuan") ?? "") === "materi") {
+      return NextResponse.json({ success: true, thumbnailUrl: url });
+    }
+
     const lama = await thumbSaatIni();
     await simpan(url);
     await hapusFile(lama);

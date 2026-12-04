@@ -4,10 +4,10 @@ import { requireAdmin } from "@/lib/guard";
 import prisma from "@/lib/db";
 import { getStatusJoin, statusWhere } from "@/lib/statusJoin";
 import { posisiWhere } from "@/lib/posisi";
-import { terkunciAffiliateLain } from "@/lib/afiliasi";
-import { notifyPendaftaranBaru } from "@/lib/wa-notif";
+import { notifyPendaftaranBaru, notifyPesertaWa } from "@/lib/wa-notif";
 import { notifyPesertaTerdaftar } from "@/lib/email";
 import { pilihJadwal } from "@/lib/jadwal-format";
+import { batasBayarDari, generateKodeBayar } from "@/lib/pembayaran";
 import {
   pendaftaranSchema,
   listQuerySchema,
@@ -48,65 +48,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Kode afiliasi dari tautan undangan. Kode tidak dikenal = tolak,
-    // self-referral = atribusi diabaikan (pendaftaran tetap berjalan).
-    const kodeAfiliasi = result.data.kodeAfiliasi;
-    let affiliate: { id: number; nama: string; email: string; whatsapp: string } | null = null;
-    if (kodeAfiliasi) {
-      const candidates = await prisma.affiliate.findUnique({
-        where: { kode: kodeAfiliasi },
-        select: { id: true, nama: true, email: true, whatsapp: true, aktif: true },
-      });
-      if (!candidates || !candidates.aktif) {
-        return NextResponse.json(
-          {
-            success: false,
-            field: "kodeAfiliasi",
-            error: "Kode afiliasi tidak ditemukan atau tidak aktif.",
-          },
-          { status: 400 }
-        );
-      }
-      const waPendaftar = result.data.whatsapp.replace(/\D/g, "");
-      const waAfiliasi = candidates.whatsapp.replace(/\D/g, "");
-      const selfReferral =
-        candidates.email === email ||
-        (waPendaftar.length >= 8 && waPendaftar === waAfiliasi);
-      affiliate = selfReferral ? null : candidates;
-      // Peserta yang masih terikat ke affiliate lain (masa 90 hari / sudah closing)
-      // tidak boleh diklaim affiliate baru. Pendaftaran tetap berjalan tanpa atribusi.
-      if (affiliate && (await terkunciAffiliateLain(result.data.whatsapp, affiliate.id))) {
-        affiliate = null;
-      }
-    }
-
-    // Sumber akuisisi mengikuti atribusi affiliate agar masuk statistik admin.
-    const sumber = affiliate ? `Afiliasi: ${affiliate.nama}` : result.data.sumber;
-
     // Simpan ke database via Prisma (password disimpan sebagai hash).
-    // Pendaftaran + atribusi dibuat dalam satu transaksi.
-    const { password, kodeAfiliasi: _kode, ...data } = result.data;
-    const pendaftaran = await prisma.$transaction(async (tx) => {
-      const row = await tx.pendaftaran.create({
-        data: {
-          ...data,
-          sumber,
-          email,
-          password: await bcrypt.hash(password, 10),
-          tujuan: serializeTujuan(result.data.tujuan),
-        },
-      });
-      if (affiliate) {
-        await tx.referral.create({
-          data: {
-            affiliateId: affiliate.id,
-            pendaftaranId: row.id,
-            kode: kodeAfiliasi,
-            status: "terdaftar",
-          },
-        });
-      }
-      return row;
+    const { password, ...data } = result.data;
+    const daftarPada = new Date();
+    const kodeBayar = await generateKodeBayar();
+    const pendaftaran = await prisma.pendaftaran.create({
+      data: {
+        ...data,
+        email,
+        password: await bcrypt.hash(password, 10),
+        tujuan: serializeTujuan(result.data.tujuan),
+        // Kode unik nominal (mis. 011 → Rp99.011) & batas bayar 24 jam sejak daftar.
+        kodeBayar,
+        batasBayarAt: batasBayarDari(daftarPada),
+      },
     });
 
     // Notifikasi WhatsApp ke admin (di latar belakang; tidak menunda/menggagalkan respons).
@@ -128,6 +83,14 @@ export async function POST(req: NextRequest) {
 
     // Email konfirmasi ke peserta (di latar belakang; gagal kirim tidak memengaruhi pendaftaran).
     void notifyPesertaTerdaftar({ nama: pendaftaran.nama, email: pendaftaran.email });
+
+    // WA ke pendaftar: isi sama dengan email, plus link upload bukti bayar.
+    void notifyPesertaWa({
+      nama: pendaftaran.nama,
+      whatsapp: pendaftaran.whatsapp,
+      kodeBayar: pendaftaran.kodeBayar,
+      batasBayarAt: pendaftaran.batasBayarAt,
+    });
 
     return NextResponse.json(
       { success: true, id: pendaftaran.id },
@@ -164,8 +127,6 @@ export async function GET(req: NextRequest) {
               { nama: { contains: query.search } },
               { email: { contains: query.search } },
               { whatsapp: { contains: query.search } },
-              { referral: { affiliate: { nama: { contains: query.search } } } },
-              { referral: { kode: { contains: query.search } } },
             ],
           }
         : {}),
@@ -217,27 +178,6 @@ export async function GET(req: NextRequest) {
       jadwalMap.set(j.pendaftaranId, list);
     }
 
-    // Atribusi affiliate: satu pendaftaran maksimal satu affiliate.
-    const referralRows = await prisma.referral.findMany({
-      where: { pendaftaranId: { in: rows.map((r) => r.id) } },
-      select: {
-        pendaftaranId: true,
-        status: true,
-        affiliate: { select: { id: true, nama: true, kode: true } },
-      },
-    });
-    const afiliasiMap = new Map(
-      referralRows.map((r) => [
-        r.pendaftaranId,
-        {
-          id: r.affiliate.id,
-          nama: r.affiliate.nama,
-          kode: r.affiliate.kode,
-          status: r.status,
-        },
-      ])
-    );
-
     return NextResponse.json({
       success: true,
       data: rows.map((d) => ({
@@ -245,7 +185,6 @@ export async function GET(req: NextRequest) {
         tujuan: parseTujuan(d.tujuan),
         // Jadwal aktif lebih diprioritaskan daripada jadwal lama yang dibatalkan.
         jadwal: pilihJadwal(jadwalMap.get(d.id) ?? []),
-        afiliasi: afiliasiMap.get(d.id) ?? null,
       })),
       total,
       totalSemua,

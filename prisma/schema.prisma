@@ -10,6 +10,8 @@ datasource db {
 model Pendaftaran {
   id         Int      @id @default(autoincrement())
   nama       String   @db.VarChar(255)
+  // laki_laki | perempuan (kosong untuk data lama sebelum kolom ini ada)
+  jenisKelamin String  @default("") @map("jenis_kelamin") @db.VarChar(20)
   whatsapp   String   @db.VarChar(30)
   email      String   @db.VarChar(255)
   provinsi   String   @db.VarChar(100)
@@ -28,6 +30,13 @@ model Pendaftaran {
   // "" (belum ikut) | webinar | seminar | keduanya — diatur admin
   eventStatus String  @default("") @map("event_status") @db.VarChar(30)
   joinAt      DateTime? @map("join_at")
+  // Kode unik nominal 1–99, disimpan 2 digit (mis. "07" → transfer Rp99.007). Dibuat saat daftar.
+  // Tidak unik di database: dijaga unik di antara peserta yang belum aktif lewat kode aplikasi.
+  kodeBayar   String?   @map("kode_bayar") @db.VarChar(20)
+  // Batas bayar 24 jam sejak daftar. null = data lama (tanpa batas waktu).
+  batasBayarAt     DateTime? @map("batas_bayar_at")
+  // Waktu pengingat "waktu bayar habis" dikirim (hanya sekali).
+  pengingatBayarAt DateTime? @map("pengingat_bayar_at")
   // Hash bcrypt untuk login peserta; null = belum punya akses (data lama).
   password    String? @db.VarChar(255)
   lastLoginAt DateTime? @map("last_login_at")
@@ -51,6 +60,8 @@ model Pendaftaran {
   posisiDijawabAt  DateTime? @map("posisi_dijawab_at")
   // Opsi D hanya boleh dipilih jika peserta memiliki ijazah S1.
   ijazahS1        Boolean   @default(false) @map("ijazah_s1")
+  // Foto profil unggahan peserta (/api/foto-profil/<file>). null = pakai inisial.
+  fotoProfil      String?   @map("foto_profil") @db.VarChar(255)
   jadwal      JadwalSesi[]
   waitinglist Waitinglist?
   pembayaran  PembayaranKonsultasi[]
@@ -137,7 +148,7 @@ model JadwalSesi {
   @@map("jadwal_sesi")
 }
 
-// Pembayaran aktivasi akun (Rp29.900) — satu-satunya pembayaran, dilakukan sebelum
+// Pembayaran aktivasi akun (Rp99.000) — satu-satunya pembayaran, dilakukan sebelum
 // peserta bisa masuk member area. Layer checkout konsultasi lanjutan sudah dihapus.
 model PembayaranKonsultasi {
   id            Int         @id @default(autoincrement())
@@ -152,7 +163,9 @@ model PembayaranKonsultasi {
   namaChannel   String      @map("nama_channel") @db.VarChar(100)
   namaPengirim  String      @map("nama_pengirim") @db.VarChar(255)
   buktiBayar    String      @map("bukti_bayar") @db.VarChar(500)
-  jumlah        Int         @default(29900)
+  jumlah        Int         @default(99000)
+  // Kode unik nominal (salinan dari pendaftaran); jumlah = harga + kode ini.
+  kodeBayar     String?     @map("kode_bayar") @db.VarChar(20)
   // menunggu | dikonfirmasi | ditolak
   status        String      @default("menunggu") @db.VarChar(20)
   catatanAdmin  String?     @map("catatan_admin") @db.Text
@@ -198,7 +211,7 @@ model Affiliate {
 }
 
 // Atribusi: satu pendaftaran hanya bisa diklaim satu affiliate (1 level).
-// pembayaranId diisi saat admin menyetujui pembayaran Rp29.900.
+// pembayaranId diisi saat admin menyetujui pembayaran Rp99.000.
 model Referral {
   id             Int                   @id @default(autoincrement())
   affiliateId    Int                   @map("affiliate_id")

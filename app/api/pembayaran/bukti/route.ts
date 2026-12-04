@@ -8,13 +8,15 @@ import { notifyBuktiDiterima } from "@/lib/email";
 import { notifyPembayaranMasuk } from "@/lib/wa-notif";
 import {
   BUKTI_EXTENSIONS,
-  HARGA_KONSULTASI,
   MAX_BUKTI_SIZE,
   METODE_BAYAR,
   buktiUrl,
   channelOptions,
+  nominalBayar,
+  pastikanKodeBayar,
   type MetodeBayar,
 } from "@/lib/pembayaran";
+import { screeningBuktiAi } from "@/lib/ai-screening";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -37,7 +39,14 @@ export async function POST(req: NextRequest) {
 
     const p = await prisma.pendaftaran.findUnique({
       where: { id: peserta.id },
-      select: { nama: true, whatsapp: true, email: true, aksesAktifAt: true },
+      select: {
+        nama: true,
+        whatsapp: true,
+        email: true,
+        aksesAktifAt: true,
+        kodeBayar: true,
+        batasBayarAt: true,
+      },
     });
     if (!p) return fail("Data peserta tidak ditemukan.", 404);
     if (p.aksesAktifAt)
@@ -52,6 +61,11 @@ export async function POST(req: NextRequest) {
       return fail("Bukti Anda sedang diverifikasi admin. Mohon tunggu.", 409);
     if (terakhir?.status === "dikonfirmasi")
       return fail("Pembayaran Anda sudah dikonfirmasi.", 409);
+    if (p.batasBayarAt && new Date() > p.batasBayarAt)
+      return fail(
+        "Batas waktu 24 jam untuk aktivasi sudah habis. Silakan hubungi admin.",
+        403
+      );
 
     const form = await req.formData().catch(() => null);
     if (!form) return fail("Data pembayaran tidak valid.");
@@ -82,6 +96,9 @@ export async function POST(req: NextRequest) {
     filePath = path.join(UPLOAD_DIR, fileName);
     await writeFile(filePath, Buffer.from(await blob.arrayBuffer()));
 
+    // Nominal transfer = harga + kode unik peserta (mis. 99.011).
+    const kodeBayar = await pastikanKodeBayar(peserta.id);
+    const jumlah = nominalBayar(kodeBayar);
     const pembayaran = await prisma.pembayaranKonsultasi.create({
       data: {
         pendaftaranId: peserta.id,
@@ -92,7 +109,8 @@ export async function POST(req: NextRequest) {
         namaChannel,
         namaPengirim,
         buktiBayar: buktiUrl(fileName),
-        jumlah: HARGA_KONSULTASI,
+        jumlah,
+        kodeBayar,
         status: "menunggu",
       },
     });
@@ -102,10 +120,13 @@ export async function POST(req: NextRequest) {
       whatsapp: p.whatsapp,
       namaChannel,
       namaPengirim,
-      jumlah: HARGA_KONSULTASI,
+      jumlah,
       buktiBayar: pembayaran.buktiBayar,
     });
     void notifyBuktiDiterima({ nama: p.nama, email: p.email });
+
+    // Screening AI di latar belakang: hanya menyetujui bila semua data cocok.
+    void screeningBuktiAi(pembayaran.id);
 
     return NextResponse.json(
       {

@@ -7,7 +7,6 @@ import EventSelect from "@/components/EventSelect";
 import ResetPassword from "@/components/ResetPassword";
 import AksesPeserta from "@/components/AksesPeserta";
 import { formatJadwal, STATUS_LABEL } from "@/lib/jadwal-format";
-import { afiliasiLabel, type AfiliasiInfo } from "@/lib/afiliasi-info";
 import { formatPosisi } from "@/lib/posisi";
 import {
   AlertCircle,
@@ -48,6 +47,7 @@ type Pendaftar = {
   tujuan: string[];
   sumber: string;
   wilayah?: string;
+  jenisKelamin?: string;
   eventStatus?: string;
   createdAt?: string;
   created_at?: string;
@@ -59,7 +59,6 @@ type Pendaftar = {
   aksesVia?: string | null;
   aksesCatatan?: string | null;
   ijazahS1?: boolean;
-  afiliasi?: AfiliasiInfo;
   jadwal?: {
     id: number;
     tanggal: string;
@@ -75,12 +74,12 @@ type Pendaftar = {
 
 // Wilayah dari formulir, beserta grup WhatsApp yang diberikan ke pendaftar.
 const WILAYAH_INFO: Record<string, { label: string; grup: string }> = {
-  jabodetabek: { label: "Jabodetabek", grup: "Korean Bisnis Klub" },
+  jabodetabek: { label: "Jabodetabek", grup: "Korea Bisnis Klub" },
   luar_jabodetabek: {
     label: "Luar Jabodetabek",
-    grup: "Korean Bisnis Klub",
+    grup: "Korea Bisnis Klub",
   },
-  luar_negeri: { label: "Luar Negeri", grup: "Korean Bisnis Klub" },
+  luar_negeri: { label: "Luar Negeri", grup: "Korea Bisnis Klub" },
 };
 
 function getInitials(name: string) {
@@ -380,6 +379,16 @@ export default function PendaftaranDetail({ params }: { params: { id: string } }
             <dl>
               <InfoRow label="Nama Lengkap" value={data.nama} />
               <InfoRow
+                label="Jenis Kelamin"
+                value={
+                  data.jenisKelamin === "laki_laki"
+                    ? "Laki-laki"
+                    : data.jenisKelamin === "perempuan"
+                      ? "Perempuan"
+                      : <span className="text-gray-400">Belum tercatat (pendaftaran lama)</span>
+                }
+              />
+              <InfoRow
                 label="WhatsApp"
                 value={
                   <a
@@ -585,16 +594,6 @@ export default function PendaftaranDetail({ params }: { params: { id: string } }
                 <p className="text-sm text-gray-300">—</p>
               )}
             </div>
-            <InfoRow
-              label="Afiliasi"
-              value={
-                data.afiliasi ? (
-                  <Badge tone="blue">{afiliasiLabel(data.afiliasi)}</Badge>
-                ) : (
-                  <span className="text-sm text-gray-400">Tidak ada</span>
-                )
-              }
-            />
           </SectionCard>
         </div>
       </div>

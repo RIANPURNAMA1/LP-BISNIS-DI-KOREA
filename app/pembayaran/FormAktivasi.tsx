@@ -13,14 +13,15 @@ import {
   RefreshCw,
 } from "lucide-react";
 import FormKupon from "./FormKupon";
+import BatasBayarInfo, { useBatasBayar } from "./BatasBayar";
 import {
   BANK_LIST,
   EWALLET_LIST,
   formatRupiah,
-  HARGA_KONSULTASI,
+  nominalBayar,
   STATUS_BAYAR,
-  type PembayaranRingkas,
-} from "@/lib/pembayaran";
+} from "@/lib/pembayaran-konstanta";
+import type { PembayaranRingkas } from "@/lib/pembayaran";
 
 type Props = {
   nama: string;
@@ -29,6 +30,9 @@ type Props = {
   rekening: { bankNama: string; bankNo: string; bankAtasNama: string };
   grupUmum: { nama: string; deskripsi: string; url: string };
   pembayaran: PembayaranRingkas | null;
+  kodeBayar: string;
+  /** ISO string; null = data lama tanpa batas waktu. */
+  batasBayarAt: string | null;
   /** Dipakai saat form tampil di popup: tutup popup alih-alih pindah halaman. */
   onSelesai?: () => void;
 };
@@ -43,9 +47,12 @@ export default function FormAktivasi({
   rekening,
   grupUmum,
   pembayaran,
+  kodeBayar,
+  batasBayarAt,
   onSelesai,
 }: Props) {
   const router = useRouter();
+  const { habis, sisaMs } = useBatasBayar(batasBayarAt);
   const [status, setStatus] = useState(pembayaran?.status ?? "");
   const [namaChannel, setNamaChannel] = useState<string>(BANK_LIST[0]);
   const [namaPengirim, setNamaPengirim] = useState(nama);
@@ -128,11 +135,15 @@ export default function FormAktivasi({
           </h1>
           <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
             Untuk masuk ke ruang member, transfer biaya layanan{" "}
-            <b className="text-slate-900 dark:text-slate-50">{formatRupiah(HARGA_KONSULTASI)}</b> lalu unggah
+            <b className="text-slate-900 dark:text-slate-50">{formatRupiah(nominalBayar(kodeBayar))}</b> lalu unggah
             bukti transfernya. Akun Anda aktif setelah admin memverifikasi pembayaran.
           </p>
         </div>
       </section>
+
+      {!dikonfirmasi && !menunggu && (
+        <BatasBayarInfo kodeBayar={kodeBayar} sisaMs={sisaMs} habis={habis} />
+      )}
 
       {dikonfirmasi ? (
         <div className="rounded-md border border-emerald-200 dark:border-emerald-500/30 bg-white dark:bg-slate-900 p-6 shadow-sm">
@@ -193,6 +204,8 @@ export default function FormAktivasi({
             </div>
           )}
 
+          {!habis && (
+          <>
           <section className="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">1. Transfer ke rekening berikut</h2>
             <div className="mt-3 rounded-md bg-slate-50 dark:bg-slate-800/60 p-4">
@@ -228,7 +241,7 @@ export default function FormAktivasi({
                 <div className="flex justify-between gap-4 border-t border-slate-200 dark:border-slate-700 pt-2">
                   <dt className="text-slate-500 dark:text-slate-400">Jumlah</dt>
                   <dd className="font-bold text-[#0052A4] dark:text-sky-400">
-                    {formatRupiah(HARGA_KONSULTASI)}
+                    {formatRupiah(nominalBayar(kodeBayar))}
                   </dd>
                 </div>
               </dl>
@@ -318,6 +331,8 @@ export default function FormAktivasi({
               </button>
             </form>
           </section>
+          </>
+          )}
         </>
       )}
 

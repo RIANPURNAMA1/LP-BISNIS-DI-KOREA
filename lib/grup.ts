@@ -23,7 +23,7 @@ const KEY_LEGACY_KONSULTASI = ["wa_group_meeting_lanjutan"] as const;
 export type GrupItem = { nama: string; deskripsi: string; url: string };
 export type GrupPeserta = GrupItem[];
 
-const NAMA_GRUP = "Korean Bisnis Klub";
+const NAMA_GRUP = "Korea Bisnis Klub";
 const DESKRIPSI_GRUP =
   "Grup umum untuk seluruh peserta Indonesia-Korea Business Project.";
 

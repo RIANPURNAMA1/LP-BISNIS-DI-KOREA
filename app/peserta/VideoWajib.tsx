@@ -283,7 +283,7 @@ export default function VideoWajib({
         if (doneRef.current) return;
         doneRef.current = true;
         setPlaying(false);
-        // Tutup modal lebih dulu agar popup "video selesai" terlihat.
+        // Keluar dari mode perbesar agar status "selesai" & materi yang terbuka terlihat.
         setExpanded(false);
         onDoneRef.current();
       },
@@ -319,6 +319,73 @@ export default function VideoWajib({
     const host = playerHostRef.current;
     const target = expanded ? modalHostRef.current : inlineHostRef.current;
     if (host && target && host.parentElement !== target) target.appendChild(host);
+  }, [expanded]);
+
+  // ---- Layar penuh ----
+  // Saat "Layar penuh" ditekan, halaman masuk mode fullscreen browser dan pemutar
+  // (dengan kontrol anti-skip yang sama) menutupi seluruh layar. Di HP layar dicoba
+  // diputar ke landscape. Browser tanpa Fullscreen API (mis. iPhone) tetap mendapat
+  // tampilan penuh di dalam halaman.
+  const kitaFullscreen = useRef(false);
+
+  function layarPenuh() {
+    setExpanded(true);
+    const el = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    const minta = el.requestFullscreen
+      ? () => el.requestFullscreen({ navigationUI: "hide" })
+      : el.webkitRequestFullscreen
+        ? () => el.webkitRequestFullscreen!()
+        : null;
+    if (!minta) return;
+    try {
+      Promise.resolve(minta())
+        .then(() => {
+          kitaFullscreen.current = true;
+          const o = screen.orientation as ScreenOrientation & { lock?: (arah: string) => Promise<void> };
+          o?.lock?.("landscape").catch(() => {});
+        })
+        .catch(() => {});
+    } catch {
+      /* fullscreen ditolak: tetap tampilan penuh di dalam halaman */
+    }
+  }
+
+  // Keluar fullscreen browser (tombol Esc / gestur kembali) = kecilkan pemutar juga.
+  useEffect(() => {
+    const onChange = () => {
+      const d = document as Document & { webkitFullscreenElement?: Element | null };
+      if (!(document.fullscreenElement ?? d.webkitFullscreenElement) && kitaFullscreen.current) {
+        kitaFullscreen.current = false;
+        try {
+          screen.orientation?.unlock?.();
+        } catch {
+          /* tidak didukung */
+        }
+        setExpanded(false);
+      }
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    document.addEventListener("webkitfullscreenchange", onChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      document.removeEventListener("webkitfullscreenchange", onChange);
+    };
+  }, []);
+
+  // Pemutar dikecilkan (tombol, tutup, atau video selesai) = keluar fullscreen browser.
+  useEffect(() => {
+    if (expanded || !kitaFullscreen.current) return;
+    kitaFullscreen.current = false;
+    try {
+      screen.orientation?.unlock?.();
+    } catch {
+      /* tidak didukung */
+    }
+    const d = document as Document & { webkitExitFullscreen?: () => void; webkitFullscreenElement?: Element | null };
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (d.webkitFullscreenElement) d.webkitExitFullscreen?.();
   }, [expanded]);
 
   // Tutup dengan Esc dan kunci scroll halaman saat modal terbuka.
@@ -380,8 +447,8 @@ export default function VideoWajib({
   const stage = (hostRef: React.RefObject<HTMLDivElement>, besar: boolean) => (
     <>
       <div
-        className={`relative aspect-video w-full overflow-hidden bg-black ${
-          besar ? "max-h-[74vh]" : ""
+        className={`relative w-full overflow-hidden bg-black ${
+          besar ? "min-h-0 flex-1" : "aspect-video"
         }`}
       >
         <div ref={hostRef} className="absolute inset-0" />
@@ -437,7 +504,11 @@ export default function VideoWajib({
         )}
       </div>
 
-      <div className="flex items-center gap-3 bg-slate-900 px-4 py-2.5 text-white">
+      <div
+        className={`flex shrink-0 items-center gap-3 bg-slate-900 px-4 text-white ${
+          besar ? "pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3" : "py-2.5"
+        }`}
+      >
         <button
           type="button"
           aria-label={playing ? "Jeda" : "Putar"}
@@ -461,13 +532,13 @@ export default function VideoWajib({
         </span>
         <button
           type="button"
-          onClick={() => setExpanded((v) => !v)}
-          aria-label={besar ? "Kecilkan video" : "Perbesar video"}
-          title={besar ? "Kecilkan" : "Perbesar video"}
+          onClick={() => (besar ? setExpanded(false) : layarPenuh())}
+          aria-label={besar ? "Keluar dari layar penuh" : "Layar penuh"}
+          title={besar ? "Keluar dari layar penuh" : "Layar penuh"}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-white/10 px-2 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 sm:px-2.5"
         >
           {besar ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-          <span className="hidden sm:inline">{besar ? "Kecilkan" : "Perbesar"}</span>
+          <span className="hidden sm:inline">{besar ? "Keluar layar penuh" : "Layar penuh"}</span>
         </button>
         <Lock
           className={`${besar ? "" : "hidden sm:block"} h-3.5 w-3.5 shrink-0 text-white/50`}
@@ -486,28 +557,25 @@ export default function VideoWajib({
           role="dialog"
           aria-modal="true"
           aria-label="Video pengarahan"
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/90 p-3 backdrop-blur-sm sm:p-6"
-          onClick={(e) => e.target === e.currentTarget && setExpanded(false)}
+          className="fixed inset-0 z-[70] flex flex-col bg-black"
         >
-          <div className="relative w-full max-w-5xl overflow-hidden rounded-md bg-slate-900 shadow-2xl ring-1 ring-white/10">
-            <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-white">Video pengarahan</p>
-                <p className="truncate text-[11px] text-white/50">
-                  Wajib tonton sampai selesai sebelum melanjutkan
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setExpanded(false)}
-                aria-label="Tutup video"
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-white/10 text-white transition-colors hover:bg-white/20"
-              >
-                <X className="h-4 w-4" />
-              </button>
+          <div className="flex shrink-0 items-center justify-between gap-3 bg-black px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-white">Video pengarahan</p>
+              <p className="truncate text-[11px] text-white/50">
+                Wajib tonton sampai selesai sebelum melanjutkan
+              </p>
             </div>
-            {stage(modalHostRef, true)}
+            <button
+              type="button"
+              onClick={() => setExpanded(false)}
+              aria-label="Keluar dari layar penuh"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
+          <div className="flex min-h-0 flex-1 flex-col">{stage(modalHostRef, true)}</div>
         </div>
       )}
     </>

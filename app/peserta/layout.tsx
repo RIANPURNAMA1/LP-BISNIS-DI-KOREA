@@ -26,7 +26,7 @@ export default async function PesertaLayout({
     // Varian `dark:` Tailwind hanya berlaku untuk turunan dari `.dark`, bukan elemen
     // itu sendiri; karena itu latar dipasang di div dalam, bukan di #peserta-root.
     <div id="peserta-root" className={gelap ? "dark" : ""}>
-      <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100 dark:[color-scheme:dark]">
+      <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-[#09090B] dark:text-slate-100 dark:[color-scheme:dark]">
         {children}
       </div>
     </div>

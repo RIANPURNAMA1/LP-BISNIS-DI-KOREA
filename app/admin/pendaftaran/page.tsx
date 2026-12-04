@@ -6,7 +6,6 @@ import EventSelect from "@/components/EventSelect";
 import KelolaStatusJoin from "@/components/KelolaStatusJoin";
 import { useStatusJoin } from "@/hooks/useStatusJoin";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { afiliasiLabel, type AfiliasiInfo } from "@/lib/afiliasi-info";
 import { formatPosisi, POSISI_OPSI, posisiLabel } from "@/lib/posisi";
 import { Suspense, useEffect, useRef, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -65,7 +64,6 @@ type PendaftarRow = {
   aksesAktifAt?: string | null;
   aksesVia?: string | null;
   jadwal?: JadwalRow | null;
-  afiliasi?: AfiliasiInfo;
   createdAt?: string;
   created_at?: string;
 };
@@ -118,7 +116,6 @@ type WaitingRow = {
   catatan: string | null;
   status: string;
   createdAt: string;
-  afiliasi?: AfiliasiInfo;
   pendaftaran: {
     id: number;
     nama: string;
@@ -242,12 +239,6 @@ const COLUMNS: { key: string; label: string; width: number; get: (r: PendaftarRo
     get: (r) => (Array.isArray(r.tujuan) ? r.tujuan.join(", ") : (r.tujuan ?? "")),
   },
   { key: "sumber", label: "Sumber Info", width: 140, get: (r) => r.sumber ?? "" },
-  {
-    key: "afiliasi",
-    label: "Afiliasi",
-    width: 180,
-    get: (r) => afiliasiLabel(r.afiliasi ?? null),
-  },
   { key: "tanggal", label: "Tanggal Daftar", width: 160, get: formatTanggal },
   {
     key: "posisi",
@@ -411,7 +402,6 @@ function PendaftaranList() {
       w.pendaftaran.email,
       w.posisi ?? "",
       w.catatan ?? "",
-      afiliasiLabel(w.afiliasi ?? null),
     ].some((v) => v.toLowerCase().includes(q));
   });
 
@@ -491,7 +481,6 @@ function PendaftaranList() {
       "Tujuan Program",
       "Cerita Bisnis",
       "Sumber Informasi",
-      "Afiliasi",
       "Tanggal Daftar",
       "Status Join Program",
       "Video Selesai",
@@ -533,7 +522,6 @@ function PendaftaranList() {
         r.tujuan,
         r.cerita,
         r.sumber,
-        afiliasiLabel(r.afiliasi ?? null),
         tanggalText,
         statusLabel(r.eventStatus),
         formatWaktu(r.videoSelesaiAt) || "Belum",
@@ -945,7 +933,6 @@ function PendaftaranList() {
                       "Nama",
                       "WhatsApp",
                       "Email",
-                      "Afiliasi",
                       "Posisi",
                       "Status",
                       "Tanggal Masuk",
@@ -998,23 +985,6 @@ function PendaftaranList() {
                         <span className="block truncate text-slate-600" title={w.pendaftaran.email}>
                           {w.pendaftaran.email}
                         </span>
-                      </td>
-                      <td className="border-b border-r border-slate-200 bg-white px-3 py-3.5 group-hover:bg-slate-50">
-                        {w.afiliasi ? (
-                          <span
-                            className="inline-flex max-w-full items-center gap-1.5"
-                            title={afiliasiLabel(w.afiliasi)}
-                          >
-                            <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
-                              {w.afiliasi.nama}
-                            </span>
-                            <span className="truncate text-[11px] text-slate-400">
-                              {w.afiliasi.kode}
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="text-xs text-slate-400">-</span>
-                        )}
                       </td>
                       <td className="border-b border-r border-slate-200 bg-white px-3 py-3.5 group-hover:bg-slate-50">
                         {w.posisi ? (
@@ -1163,19 +1133,6 @@ function PendaftaranList() {
                             <span className="inline-block max-w-full truncate rounded-full bg-[#0052A4]/10 px-2.5 py-0.5 align-middle text-[11px] font-semibold uppercase tracking-wide text-[#0052A4]">
                               {text}
                             </span>
-                          );
-                        } else if (c.key === "afiliasi") {
-                          content = r.afiliasi ? (
-                            <span className="inline-flex max-w-full items-center gap-1.5 align-middle">
-                              <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
-                                {r.afiliasi.nama}
-                              </span>
-                              <span className="truncate text-[11px] text-slate-400">
-                                {r.afiliasi.kode}
-                              </span>
-                            </span>
-                          ) : (
-                            <span className="text-xs text-slate-400">-</span>
                           );
                         } else if (c.key === "posisi") {
                           content = r.posisiKonsultasi ? (

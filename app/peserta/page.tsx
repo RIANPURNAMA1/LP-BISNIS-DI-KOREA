@@ -1,12 +1,12 @@
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
-import { getGrupKonsultasi, getGrupUmum } from "@/lib/grup";
+import { getGrupUmum } from "@/lib/grup";
 import { DEFAULT_ARAHAN, getKontenPeserta } from "@/lib/jadwal";
-import { getRekening, ringkasPembayaran } from "@/lib/pembayaran";
+import { getRekening, pastikanKodeBayar, ringkasPembayaran } from "@/lib/pembayaran";
 import PesertaFlow from "./PesertaFlow";
 import StatusVerifikasi from "./StatusVerifikasi";
 import KartuAktivasi from "./KartuAktivasi";
-import LogoutButton from "./LogoutButton";
+import LogoutButton from "./LogoutButton";import { urlAvatarBawaan } from "@/lib/avatar";
 import ThemeToggle from "./ThemeToggle";
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,7 @@ export default async function PesertaPage() {
   // Gerbang akses dijaga layout /peserta. Sesi dipakai untuk menyapa peserta.
   const session = await auth();
   const id = parseInt((session?.user as { id?: string } | undefined)?.id ?? "", 10);
-  const [konten, p, jadwalAktif, waitinglist, grupKonsultasi, pembayaranTerakhir, rekening] =
+  const [konten, p, jadwalAktif, waitinglist, pembayaranTerakhir, rekening] =
     await Promise.all([
       getKontenPeserta(),
       prisma.pendaftaran.findUnique({
@@ -29,9 +29,13 @@ export default async function PesertaPage() {
           ide: true,
           wilayah: true,
           aksesAktifAt: true,
+          kodeBayar: true,
+          batasBayarAt: true,
           videoSelesaiAt: true,
           konsultasiAt: true,
           posisiKonsultasi: true,
+          fotoProfil: true,
+          jenisKelamin: true,
         },
       }),
       prisma.jadwalSesi.findFirst({
@@ -42,7 +46,6 @@ export default async function PesertaPage() {
         where: { pendaftaranId: id },
         select: { id: true },
       }),
-      getGrupKonsultasi(),
       prisma.pembayaranKonsultasi.findFirst({
         where: { pendaftaranId: id },
         orderBy: { id: "desc" },
@@ -62,13 +65,15 @@ export default async function PesertaPage() {
   const menungguVerifikasi = !aksesAktif && statusBayar === "menunggu";
   // Belum bayar / bukti ditolak: tampil card aktivasi dengan popup pembayaran.
   const perluBayar = !aksesAktif && !menungguVerifikasi;
-  const bolehGrupKonsultasi = aksesAktif;
   const pembayaranRingkas = ringkasPembayaran(pembayaranTerakhir);
+  // Kode unik transaksi untuk berita transfer (data lama dibuatkan saat dibutuhkan).
+  const kodeBayar =
+    perluBayar && p ? await pastikanKodeBayar(id) : (p?.kodeBayar ?? "");
 
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
+    <div className="min-h-screen max-lg:bg-[#EEF2F8] max-lg:dark:bg-[#09090B]">
+      {/* Header (desktop). Di HP diganti sapaan & app bar ala aplikasi di PesertaFlow. */}
+      <header className="sticky top-0 z-30 hidden border-b lg:block border-slate-200/70 bg-white/80 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -101,7 +106,7 @@ export default async function PesertaPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pt-12 lg:pb-12">
+      <main className="mx-auto max-w-6xl px-4 pb-32 pt-5 sm:px-6 lg:pb-12 lg:pt-12">
         <PesertaFlow
           atas={
             <>
@@ -117,16 +122,27 @@ export default async function PesertaPage() {
             rekening={rekening}
             grupUmum={grupUmum}
             pembayaran={pembayaranRingkas}
+            kodeBayar={kodeBayar}
+            batasBayarAt={p.batasBayarAt?.toISOString() ?? null}
           />
         )}
 
         {/* Sapaan */}
-        <section className="glow-border relative mb-6 overflow-hidden rounded-md bg-gradient-to-br from-[#0C2242] via-[#0A3D7A] to-[#0052A4] p-5 text-white shadow-xl shadow-[#0052A4]/20 ring-1 ring-white/10 sm:p-8 lg:mb-10">
+        <section className="glow-border relative mb-6 hidden overflow-hidden lg:block rounded-md bg-gradient-to-br from-[#0C2242] via-[#0A3D7A] to-[#0052A4] p-5 text-white shadow-xl shadow-[#0052A4]/20 ring-1 ring-white/10 sm:p-8 lg:mb-10">
           <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-48 w-48 rounded-full bg-sky-300/20 blur-3xl" />
           <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
           <div className="relative flex items-start gap-4">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-white/15 text-lg sm:h-14 sm:w-14 sm:text-xl font-bold uppercase ring-1 ring-white/25 backdrop-blur">
-              {nama.trim().charAt(0) || "P"}
+            <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-md bg-white/15 text-lg sm:h-14 sm:w-14 sm:text-xl font-bold uppercase ring-1 ring-white/25 backdrop-blur">
+              {p?.fotoProfil || urlAvatarBawaan(p?.jenisKelamin) ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={(p?.fotoProfil || urlAvatarBawaan(p?.jenisKelamin))!}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                nama.trim().charAt(0) || "P"
+              )}
             </span>
             <div className="min-w-0">
               <p className="text-sm font-medium text-white/70">Selamat datang kembali</p>
@@ -148,13 +164,15 @@ export default async function PesertaPage() {
           }
           videoUrl={konten.videoUrl}
           thumbnailUrl={konten.thumbnailUrl}
+          materi={konten.materi}
+          arahan={konten.arahan && konten.arahan !== DEFAULT_ARAHAN ? konten.arahan : ""}
+          fotoUrl={p?.fotoProfil ?? null}
+          jenisKelamin={p?.jenisKelamin ?? null}
           videoSelesai={!!p?.videoSelesaiAt}
           konsultasiSelesai={konsultasiSelesai}
           posisi={p?.posisiKonsultasi ?? null}
           jadwalSelesai={jadwalSelesai}
           grupUmum={grupUmum}
-          grupKonsultasi={grupKonsultasi}
-          bolehGrupKonsultasi={bolehGrupKonsultasi}
           terkunci={!aksesAktif}
           nama={nama}
           kontak={{

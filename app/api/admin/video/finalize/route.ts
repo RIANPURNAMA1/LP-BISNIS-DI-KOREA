@@ -58,6 +58,11 @@ export async function POST(req: NextRequest) {
     await rename(tmp, finalPath);
     const url = `${VIDEO_UPLOAD_PREFIX}${fileName}`;
 
+    // Unggahan untuk video materi: hanya simpan file, slot dipasang lewat /api/admin/video/materi.
+    if (body?.tujuan === "materi") {
+      return NextResponse.json({ success: true, videoUrl: url, ukuran: info.size });
+    }
+
     const lamaRow = await prisma.pengaturan.findUnique({ where: { key: KEY_VIDEO_URL } });
     const lama = lamaRow?.value?.trim() ?? "";
     await prisma.$transaction([

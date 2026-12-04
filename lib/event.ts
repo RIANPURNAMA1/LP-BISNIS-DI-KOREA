@@ -3,7 +3,7 @@
 
 export type StatusOption = { value: string; label: string; warna: string; sistem?: boolean };
 
-/** Nilai sistem: dipakai logika afiliasi/statistik, tidak boleh dihapus. */
+/** Nilai sistem: dipakai logika statistik, tidak boleh dihapus. */
 export const STATUS_BELUM = "";
 export const STATUS_JOIN = "join";
 

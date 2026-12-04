@@ -10,19 +10,13 @@ import {
   Loader2,
   MessageCircle,
   Save,
-  Gift,
 } from "lucide-react";
 import type { Rekening } from "@/lib/pembayaran-konstanta";
-import {
-  DEFAULT_KOMISI,
-  DEFAULT_MIN_PENCAIRAN,
-} from "@/lib/afiliasi-konstanta";
 
 type Settings = {
   umum: string;
   grupKonsultasi: string;
   rekening: Rekening;
-  afiliasi: { komisi: number; minimalPencairan: number };
 };
 type Message = { type: "success" | "error"; text: string };
 
@@ -45,7 +39,6 @@ export default function PengaturanGrup() {
     umum: "",
     grupKonsultasi: "",
     rekening: rekeningKosong,
-    afiliasi: { komisi: DEFAULT_KOMISI, minimalPencairan: DEFAULT_MIN_PENCAIRAN },
   });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -69,11 +62,6 @@ export default function PengaturanGrup() {
           umum: json.data.umum ?? "",
           grupKonsultasi: json.data.grupKonsultasi ?? "",
           rekening: { ...rekeningKosong, ...(json.data.rekening ?? {}) },
-          afiliasi: {
-            komisi: json.data.afiliasi?.komisi ?? DEFAULT_KOMISI,
-            minimalPencairan:
-              json.data.afiliasi?.minimalPencairan ?? DEFAULT_MIN_PENCAIRAN,
-          },
         });
       })
       .catch((err) => {
@@ -104,10 +92,6 @@ export default function PengaturanGrup() {
           umum: form.umum.trim(),
           grupKonsultasi: form.grupKonsultasi.trim(),
           rekening: form.rekening,
-          afiliasi: {
-            komisi: Number(form.afiliasi.komisi) || 0,
-            minimalPencairan: Number(form.afiliasi.minimalPencairan) || 0,
-          },
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -172,7 +156,7 @@ export default function PengaturanGrup() {
         <div className="space-y-4 p-5">
           <div className="max-w-2xl">
             <label htmlFor="grup-umum" className={labelCls}>
-              Link grup Korean Bisnis Klub
+              Link grup Korea Bisnis Klub
             </label>
             <input
               id="grup-umum"

@@ -21,3 +21,6 @@ storage/bukti-bayar/*
 !storage/bukti-bayar/.gitkeep
 storage/thumbnail/*
 !storage/thumbnail/.gitkeep
+# Foto profil peserta (data pribadi, jangan di-commit)
+storage/foto-profil/*
+!storage/foto-profil/.gitkeep

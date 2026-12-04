@@ -266,7 +266,7 @@ export default function JadwalSesi({
             <button
               type="submit"
               disabled={saving || !pilihan}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-[#0052A4] px-5 text-sm font-semibold text-white hover:bg-[#00438a] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0052A4] px-5 text-sm font-semibold text-white hover:bg-[#00438a] disabled:cursor-not-allowed disabled:opacity-60 sm:h-11 sm:flex-1 sm:rounded-md"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               <CalendarClock className="h-4 w-4" /> {penuh ? "Masuk waitinglist" : "Kirim jadwal"}
@@ -276,7 +276,7 @@ export default function JadwalSesi({
                 type="button"
                 disabled={saving}
                 onClick={daftarWaitinglist}
-                className="h-11 rounded-md border border-[#0052A4] dark:border-sky-400 px-5 text-sm font-semibold text-[#0052A4] dark:text-sky-400 hover:bg-[#0052A4]/5 dark:hover:bg-sky-400/10 disabled:opacity-60"
+                className="inline-flex h-12 w-full shrink-0 items-center justify-center rounded-xl border border-[#0052A4] dark:border-sky-400 px-5 text-sm font-semibold sm:h-11 sm:w-auto sm:rounded-md text-[#0052A4] dark:text-sky-400 hover:bg-[#0052A4]/5 dark:hover:bg-sky-400/10 disabled:opacity-60"
               >
                 Waitinglist
               </button>

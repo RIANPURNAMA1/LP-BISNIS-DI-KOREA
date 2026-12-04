@@ -15,7 +15,7 @@ body {
    dan beri warna dasar untuk kontrol form yang tidak punya kelas warna sendiri. */
 html:has(#peserta-root.dark),
 html:has(#peserta-root.dark) body {
-  background: #020617;
+  background: #09090B;
   color: #f1f5f9;
 }
 

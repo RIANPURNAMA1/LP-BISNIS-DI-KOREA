@@ -1,7 +1,22 @@
 /** Konstanta pembayaran yang aman dipakai di komponen client (tanpa akses database). */
 
-export const HARGA_KONSULTASI = 29900;
+export const HARGA_KONSULTASI = 99000;
 export const NAMA_LAYANAN = "Konsultasi Online";
+
+/** Batas bayar aktivasi sejak pendaftaran (jam). Lewat dari ini = form bayar terkunci. */
+export const BATAS_BAYAR_JAM = 24;
+
+/**
+ * Kode unik transaksi = angka 1–99 (disimpan 2 digit, "01"–"99") yang ditambahkan ke harga,
+ * mis. kode "07" → nominal transfer Rp99.007, "55" → Rp99.055.
+ * Dipakai untuk mencocokkan transfer ke peserta.
+ */
+export const KODE_BAYAR_RE = /^(0[1-9]|[1-9]\d)$/;
+
+/** Nominal yang harus ditransfer peserta = harga + kode unik. Tanpa kode valid = harga dasar. */
+export function nominalBayar(kode?: string | null) {
+  return HARGA_KONSULTASI + (kode && KODE_BAYAR_RE.test(kode) ? Number(kode) : 0);
+}
 
 export const METODE_BAYAR = ["bank"] as const;
 export type MetodeBayar = (typeof METODE_BAYAR)[number];

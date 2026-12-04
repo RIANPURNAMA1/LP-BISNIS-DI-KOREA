@@ -10,6 +10,9 @@ type Props = {
   rekening: { bankNama: string; bankNo: string; bankAtasNama: string };
   grupUmum: { nama: string; deskripsi: string; url: string };
   pembayaran: PembayaranRingkas | null;
+  kodeBayar: string;
+  /** ISO string; null = data lama tanpa batas waktu. */
+  batasBayarAt: string | null;
 };
 
 export default function PembayaranPeserta(props: Props) {

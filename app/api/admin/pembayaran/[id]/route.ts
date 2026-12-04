@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/guard";
-import prisma from "@/lib/db";
-import {
-  notifyPembayaranDikonfirmasi,
-  notifyPembayaranDitolak,
-} from "@/lib/email";
-import { batasReferral } from "@/lib/afiliasi";
+import { verifikasiPembayaran } from "@/lib/pembayaran-verifikasi";
 
 export const dynamic = "force-dynamic";
 
@@ -28,102 +23,14 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     if (status === "ditolak" && !catatan)
       return fail("Catatan penolakan wajib diisi agar peserta bisa memperbaiki bukti.");
 
-    const pembayaran = await prisma.pembayaranKonsultasi.findUnique({
-      where: { id },
-      include: { pendaftaran: { select: { nama: true, email: true } } },
+    const hasil = await verifikasiPembayaran({ id, status, catatan, oleh: "admin" });
+    if (!hasil) return fail("Data pembayaran tidak ditemukan.", 404);
+
+    return NextResponse.json({
+      success: true,
+      data: hasil.updated,
+      emailTerkirim: hasil.emailTerkirim,
     });
-    if (!pembayaran) return fail("Data pembayaran tidak ditemukan.", 404);
-
-    const statusSebelumnya = pembayaran.status;
-    const verifiedAt = status === "dikonfirmasi" ? new Date() : null;
-
-    // Atribusi affiliate (jika ada) diambil sebelum transaksi.
-    const referral = await prisma.referral.findUnique({
-      where: { pendaftaranId: pembayaran.pendaftaranId },
-      include: { affiliate: { select: { id: true, aktif: true } } },
-    });
-    // Masa atribusi: bukti bayar harus dikirim dalam 90 hari sejak peserta mendaftar.
-    // Memakai waktu kirim bukti (bukan waktu verifikasi) agar tidak merugikan
-    // peserta/affiliate bila admin terlambat memverifikasi.
-    const referralKedaluwarsa =
-      !!referral && pembayaran.createdAt > batasReferral(referral.createdAt);
-
-    // Satu transaksi: pembayaran, akses member, atribusi, dan komisi konsisten.
-    const updated = await prisma.$transaction(async (tx) => {
-      const row = await tx.pembayaranKonsultasi.update({
-        where: { id },
-        data: {
-          status,
-          verifiedAt,
-          catatanAdmin: status === "ditolak" ? catatan : null,
-        },
-      });
-
-      await tx.pendaftaran.update({
-        where: { id: pembayaran.pendaftaranId },
-        data:
-          status === "dikonfirmasi"
-            ? { aksesAktifAt: verifiedAt, konsultasiAt: verifiedAt, aksesVia: "pembayaran", aksesCatatan: null }
-            : { aksesAktifAt: null, konsultasiAt: null, aksesVia: null, aksesCatatan: null },
-      });
-
-      if (
-        status === "dikonfirmasi" &&
-        statusSebelumnya !== "dikonfirmasi" &&
-        referral?.affiliate.aktif &&
-        !referralKedaluwarsa
-      ) {
-        await tx.referral.update({
-          where: { id: referral.id },
-          data: { status: "terverifikasi", pembayaranId: id },
-        });
-      }
-
-      if (
-        status === "dikonfirmasi" &&
-        referral &&
-        referralKedaluwarsa &&
-        referral.status === "terdaftar"
-      ) {
-        // Terlambat bayar: tidak lagi terafiliasi.
-        await tx.referral.update({
-          where: { id: referral.id },
-          data: { status: "kedaluwarsa" },
-        });
-      }
-
-      if (status === "ditolak") {
-        if (referral) {
-          await tx.referral.updateMany({
-            where: { id: referral.id, pembayaranId: id },
-            data: { status: "terdaftar", pembayaranId: null },
-          });
-        }
-      }
-
-      return row;
-    });
-
-    const berubah = statusSebelumnya !== status;
-    let emailTerkirim: boolean | null = null;
-    if (berubah && status === "dikonfirmasi") {
-      emailTerkirim = await notifyPembayaranDikonfirmasi({
-        nama: pembayaran.nama,
-        email: pembayaran.email,
-        metode: pembayaran.metode,
-        namaChannel: pembayaran.namaChannel,
-        namaPengirim: pembayaran.namaPengirim,
-      });
-    }
-    if (berubah && status === "ditolak") {
-      await notifyPembayaranDitolak({
-        nama: pembayaran.nama,
-        email: pembayaran.email,
-        catatan,
-      });
-    }
-
-    return NextResponse.json({ success: true, data: updated, emailTerkirim });
   } catch (e) {
     console.error("PUT /api/admin/pembayaran/[id] error:", e);
     return fail("Terjadi kesalahan server.", 500);

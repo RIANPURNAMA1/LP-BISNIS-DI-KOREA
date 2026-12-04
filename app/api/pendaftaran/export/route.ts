@@ -6,7 +6,6 @@ import { requireAdmin } from "@/lib/guard";
 import prisma from "@/lib/db";
 import { parseTujuan } from "@/lib/validations";
 import { formatJadwal, pilihJadwal, STATUS_LABEL } from "@/lib/jadwal-format";
-import { afiliasiLabel } from "@/lib/afiliasi-info";
 import { posisiLabel, posisiWhere } from "@/lib/posisi";
 
 export const runtime = "nodejs";
@@ -38,7 +37,6 @@ const COLUMNS: Column[] = [
   { header: "Tujuan Program", width: 42 },
   { header: "Cerita Bisnis", width: 46 },
   { header: "Sumber Informasi", width: 20 },
-  { header: "Afiliasi", width: 26 },
   { header: "Tanggal Daftar", width: 20, align: "center" },
   { header: "Wilayah Grup", width: 20, align: "center" },
   { header: "Status Join Program", width: 20, align: "center" },
@@ -103,8 +101,6 @@ export async function GET(req: NextRequest) {
               { nama: { contains: search } },
               { email: { contains: search } },
               { whatsapp: { contains: search } },
-              { referral: { affiliate: { nama: { contains: search } } } },
-              { referral: { kode: { contains: search } } },
             ],
           }
         : {}),
@@ -145,26 +141,6 @@ export async function GET(req: NextRequest) {
       list.push(j);
       jadwalMap.set(j.pendaftaranId, list);
     }
-
-    const referralRows = await prisma.referral.findMany({
-      where: { pendaftaranId: { in: data.map((r) => r.id) } },
-      select: {
-        pendaftaranId: true,
-        status: true,
-        affiliate: { select: { id: true, nama: true, kode: true } },
-      },
-    });
-    const afiliasiMap = new Map(
-      referralRows.map((r) => [
-        r.pendaftaranId,
-        {
-          id: r.affiliate.id,
-          nama: r.affiliate.nama,
-          kode: r.affiliate.kode,
-          status: r.status,
-        },
-      ])
-    );
 
     const workbook = new ExcelJS.Workbook();
     workbook.creator = PROJECT_NAME;
@@ -294,7 +270,6 @@ export async function GET(req: NextRequest) {
         tujuanText(row.tujuan),
         row.cerita ?? "",
         row.sumber ?? "",
-        afiliasiLabel(afiliasiMap.get(row.id) ?? null),
         row.createdAt,
         WILAYAH_LABEL[row.wilayah] ?? "",
         eventLabel(row.eventStatus, statusList),

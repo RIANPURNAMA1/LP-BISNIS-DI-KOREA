@@ -31,7 +31,7 @@ export const DEFAULT_MESSAGE =
 
 export const DEFAULT_PAYMENT_SUBJECT = "Pembayaran aktivasi akun Anda dikonfirmasi";
 export const DEFAULT_PAYMENT_MESSAGE =
-  "Halo {nama}, pembayaran aktivasi akun sudah kami verifikasi. Terima kasih! Silakan login ke Ruang Member Bisnis di Korea untuk menonton video dan melanjutkan konsultasi lanjutan.";
+  "Selamat, {nama}! Pembayaran aktivasi akun Anda sudah kami verifikasi dan akun Anda sudah aktif. Silakan login ke Ruang Member Bisnis di Korea dan nikmati seluruh isinya.";
 
 export type EmailSettings = {
   enabled: boolean;
@@ -175,14 +175,14 @@ const pesertaUrl = () => `${SITE_URL.replace(/\/+$/, "")}/peserta`;
 /** Email kedua: bukti pembayaran konsultasi online sudah diverifikasi admin. */
 function buildPaymentMail(
   s: EmailSettings,
-  p: { nama: string; metode: string; namaChannel: string; namaPengirim: string }
+  p: { nama: string; metode: string; namaChannel: string; namaPengirim: string; jumlah?: number }
 ) {
   const url = pesertaUrl();
   const message = fill(s.paymentMessage, p.nama);
   const metodeLabel = "Transfer bank";
   const rincian = [
     ["Layanan", "Konsultasi Online"],
-    ["Jumlah", formatRupiah(HARGA_KONSULTASI)],
+    ["Jumlah", formatRupiah(p.jumlah ?? HARGA_KONSULTASI)],
     ["Metode", `${metodeLabel} — ${p.namaChannel || "-"}`],
     ["Nama pengirim", p.namaPengirim || "-"],
     ["Status", "Lunas / Dikonfirmasi"],
@@ -330,6 +330,7 @@ export async function notifyPembayaranDikonfirmasi(p: {
   metode: string;
   namaChannel: string;
   namaPengirim: string;
+  jumlah?: number;
 }): Promise<boolean> {
   try {
     // Email pembayaran bersifat transaksional: tetap dikirim walau notifikasi
@@ -429,6 +430,22 @@ export async function notifyAksesDiaktifkan(p: { nama: string; email: string }) 
   });
 }
 
+/** Batas 24 jam bayar habis dan belum ada bukti. Tidak pernah melempar error. */
+export async function notifyBatasBayarHabis(p: { nama: string; email: string; nominal?: number }) {
+  await kirimEmailTransaksional({
+    nama: p.nama,
+    email: p.email,
+    subjek: "Segera selesaikan pembayaran aktivasi akun Anda",
+    judul: "Aktivasi Akun Belum Dibayar",
+    pesan: `Batas 24 jam untuk membayar aktivasi akun Anda telah berakhir dan bukti transfer belum kami terima.${
+      p.nominal ? `\n\nNominal aktivasi Anda: ${formatRupiah(p.nominal)}.` : ""
+    }\n\nSegera selesaikan pembayaran agar akun aktif dan Anda bisa menikmati seluruh isi ruang member. Karena form pembayaran sudah tertutup, silakan hubungi admin untuk dibukakan kembali.`,
+    ctaLabel: "Masuk ke halaman peserta",
+    ctaHref: "/login",
+    label: "batas bayar habis",
+  });
+}
+
 /** Dipanggil saat admin menolak bukti pembayaran. Tidak pernah melempar error. */
 export async function notifyPembayaranDitolak(p: {
   nama: string;
@@ -490,108 +507,20 @@ export async function notifyWaitinglistDiterima(p: { nama: string; email: string
   }
 }
 
-/* ---------------- afiliasi ---------------- */
-
-/** Affiliate baru mendaftar (langsung aktif tanpa persetujuan admin). */
-export async function notifyAfiliasiTerdaftar(p: {
-  nama: string;
-  email: string;
-  kode: string;
-}) {
-  await kirimEmailTransaksional({
-    nama: p.nama,
-    email: p.email,
-    subjek: "Akun affiliate Anda sudah aktif",
-    judul: "Selamat Bergabung sebagai Affiliate",
-    pesan: `Pendaftaran affiliate Anda berhasil. Kode undangan Anda: ${p.kode}\n\nBagikan link undangan Anda dari dashboard affiliate dan pantau peserta yang mendaftar.`,
-    ctaLabel: "Buka Dashboard Affiliate",
-    ctaHref: "/afiliasi/dashboard",
-    label: "afiliasi terdaftar",
-  });
-}
-
-/** Komisi affiliate muncul setelah pembayaran referral disetujui admin. */
-export async function notifyKomisiDiperoleh(p: {
-  nama: string;
-  email: string;
-  whatsapp: string;
-  jumlah: number;
-  referralNama: string;
-}) {
-  await kirimEmailTransaksional({
-    nama: p.nama,
-    email: p.email,
-    subjek: "Komisi affiliate baru untuk Anda",
-    judul: "Komisi Affiliate Diterima",
-    pesan: `Selamat! Pembayaran peserta ${p.referralNama} yang mendaftar melalui tautan Anda sudah terverifikasi. Komisi sebesar ${formatRupiah(p.jumlah)} telah ditambahkan ke saldo Anda.\n\nSaldo dapat diajukan pencairan setelah mencapai minimal yang ditetapkan admin.`,
-    ctaLabel: "Lihat saldo affiliate",
-    ctaHref: "/afiliasi/dashboard",
-    label: "komisi affiliate",
-  });
-}
-
-/** Affiliate mengajukan pencairan saldo. */
-export async function notifyPencairanDiajukan(p: {
-  nama: string;
-  email: string;
-  jumlah: number;
-  bankNama: string;
-  bankNo: string;
-}) {
-  await kirimEmailTransaksional({
-    nama: p.nama,
-    email: p.email,
-    subjek: "Pengajuan pencairan komisi diterima",
-    judul: "Pencairan Komisi Diajukan",
-    pesan: `Pengajuan pencairan sebesar ${formatRupiah(p.jumlah)} ke rekening ${p.bankNama} ${p.bankNo} sudah kami terima. Admin akan memproses transfer dan mengunggah buktinya.`,
-    ctaLabel: "Cek status pencairan",
-    ctaHref: "/afiliasi/dashboard",
-    label: "pencairan diajukan",
-  });
-}
-
-/** Admin memproses pencairan (dibayar / ditolak). */
-export async function notifyPencairanDiproses(p: {
-  nama: string;
-  email: string;
-  status: "dibayar" | "ditolak";
-  jumlah: number;
-  bukti?: string | null;
-  catatan?: string;
-}) {
-  const dibayar = p.status === "dibayar";
-  const bukti = p.bukti ? `\n\nBukti transfer: ${SITE_URL}${p.bukti}` : "";
-  await kirimEmailTransaksional({
-    nama: p.nama,
-    email: p.email,
-    subjek: dibayar
-      ? "Komisi affiliate sudah ditransfer"
-      : "Pengajuan pencairan komisi ditolak",
-    judul: dibayar ? "Pencairan Komisi Berhasil" : "Pencairan Komisi Ditolak",
-    pesan: dibayar
-      ? `Pencairan komisi Anda sebesar ${formatRupiah(p.jumlah)} sudah ditransfer admin. Terima kasih atas kerjasamanya.${bukti}`
-      : `Pengajuan pencairan komisi sebesar ${formatRupiah(p.jumlah)} belum dapat diproses.${p.catatan ? `\n\nCatatan admin: ${p.catatan}` : ""}\n\nKomisi Anda dikembalikan ke saldo dan dapat diajukan kembali.`,
-    ctaLabel: "Buka Dashboard Affiliate",
-    ctaHref: "/afiliasi/dashboard",
-    label: "pencairan diproses",
-  });
-}
-
 /** Email tautan reset password. Tidak pernah melempar error (hanya dicatat). */
 export async function kirimEmailResetPassword(p: {
   nama: string;
   email: string;
-  tipe: "admin" | "afiliasi" | "peserta";
+  tipe: "admin" | "peserta";
   token: string;
 }) {
   const base = SITE_URL.replace(/\/+$/, "");
-  const peran = p.tipe === "afiliasi" ? "affiliate" : p.tipe;
   await kirimEmailTransaksional({
     nama: p.nama,
     email: p.email,
     subjek: "Atur ulang password Anda",
     judul: "Atur Ulang Password",
-    pesan: `Kami menerima permintaan untuk mengatur ulang password akun ${peran} Anda. Klik tombol di bawah untuk membuat password baru. Tautan berlaku 60 menit dan hanya bisa dipakai satu kali.\n\nJika Anda tidak merasa meminta ini, abaikan email ini. Password Anda tidak akan berubah.`,
+    pesan: `Kami menerima permintaan untuk mengatur ulang password akun ${p.tipe} Anda. Klik tombol di bawah untuk membuat password baru. Tautan berlaku 60 menit dan hanya bisa dipakai satu kali.\n\nJika Anda tidak merasa meminta ini, abaikan email ini. Password Anda tidak akan berubah.`,
     ctaLabel: "Atur ulang password",
     ctaHref: `${base}/reset-password?token=${p.token}`,
     label: "reset password",

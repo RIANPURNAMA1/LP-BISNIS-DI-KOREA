@@ -86,6 +86,11 @@ export async function POST(req: NextRequest) {
     }
     const url = `${VIDEO_UPLOAD_PREFIX}${fileName}`;
 
+    // Unggahan untuk video materi: hanya simpan file, slot dipasang lewat /api/admin/video/materi.
+    if (String(form?.get("tujuan") ?? "") === "materi") {
+      return NextResponse.json({ success: true, videoUrl: url, nama: name });
+    }
+
     const lama = await videoUrlSaatIni();
     await simpan(url, arahan);
     if (lama !== url) await hapusFileLama(lama);

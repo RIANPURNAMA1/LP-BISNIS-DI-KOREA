@@ -1,4 +1,5 @@
 import prisma from "@/lib/db";
+import { KEY_VIDEO_MATERI, parseMateri, type VideoMateri } from "@/lib/video-materi";
 
 // Kunci pengaturan (tabel `pengaturan`) untuk halaman peserta.
 export const KEY_VIDEO_URL = "peserta_video_url";
@@ -19,7 +20,14 @@ export const STATUS_AKTIF = ["menunggu", "dikonfirmasi"] as const;
 export const STATUS_JADWAL = ["menunggu", "dikonfirmasi", "selesai", "batal", "ditolak"] as const;
 export type StatusJadwal = (typeof STATUS_JADWAL)[number];
 
-export type KontenPeserta = { videoUrl: string; thumbnailUrl: string; arahan: string; jam: string[] };
+export type KontenPeserta = {
+  videoUrl: string;
+  thumbnailUrl: string;
+  arahan: string;
+  jam: string[];
+  /** 3 slot video materi tambahan (slot kosong: url ""). */
+  materi: VideoMateri[];
+};
 
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -31,7 +39,7 @@ export function parseJam(input: string): string[] {
 
 export async function getKontenPeserta(): Promise<KontenPeserta> {
   const rows = await prisma.pengaturan.findMany({
-    where: { key: { in: [KEY_VIDEO_URL, KEY_VIDEO_THUMB, KEY_ARAHAN, KEY_JAM] } },
+    where: { key: { in: [KEY_VIDEO_URL, KEY_VIDEO_THUMB, KEY_ARAHAN, KEY_JAM, KEY_VIDEO_MATERI] } },
   });
   const m = new Map(rows.map((r) => [r.key, r.value]));
   const jam = parseJam(m.get(KEY_JAM) ?? "");
@@ -40,6 +48,7 @@ export async function getKontenPeserta(): Promise<KontenPeserta> {
     thumbnailUrl: (m.get(KEY_VIDEO_THUMB) ?? "").trim(),
     arahan: (m.get(KEY_ARAHAN) ?? "").trim() || DEFAULT_ARAHAN,
     jam: jam.length ? jam : DEFAULT_JAM,
+    materi: parseMateri(m.get(KEY_VIDEO_MATERI)),
   };
 }
 

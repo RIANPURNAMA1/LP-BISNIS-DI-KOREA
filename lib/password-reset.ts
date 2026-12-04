@@ -3,19 +3,15 @@ import prisma from "@/lib/db";
 
 export const RESET_BERLAKU_MENIT = 60;
 
-export type TipeAkun = "admin" | "afiliasi" | "peserta";
+export type TipeAkun = "admin" | "peserta";
 
 export const hashToken = (token: string) =>
   crypto.createHash("sha256").update(token).digest("hex");
 
-/** Akun yang memakai email ini (login mencoba admin, affiliate, lalu peserta). */
+/** Akun yang memakai email ini (login mencoba admin, lalu peserta). */
 export async function cariAkun(email: string) {
-  const [admin, affiliate, peserta] = await Promise.all([
+  const [admin, peserta] = await Promise.all([
     prisma.adminUser.findUnique({ where: { email }, select: { id: true, name: true } }),
-    prisma.affiliate.findUnique({
-      where: { email },
-      select: { id: true, nama: true, aktif: true },
-    }),
     prisma.pendaftaran.findFirst({
       where: { email, password: { not: null } },
       select: { id: true, nama: true },
@@ -23,7 +19,6 @@ export async function cariAkun(email: string) {
   ]);
   const hasil: { tipe: TipeAkun; id: number; nama: string }[] = [];
   if (admin) hasil.push({ tipe: "admin", id: admin.id, nama: admin.name });
-  if (affiliate?.aktif) hasil.push({ tipe: "afiliasi", id: affiliate.id, nama: affiliate.nama });
   if (peserta) hasil.push({ tipe: "peserta", id: peserta.id, nama: peserta.nama });
   return hasil;
 }

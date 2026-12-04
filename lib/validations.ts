@@ -1,9 +1,16 @@
 import { z } from "zod";
-import { KODE_AFILIASI_RE } from "./afiliasi-konstanta";
 
 /** Kategori konsultasi lanjutan A–D. Dipakai form peserta, admin, dan slot jadwal. */
 export const POSISI_KONSULTASI = ["A", "B", "C", "D"] as const;
 export type PosisiKonsultasi = (typeof POSISI_KONSULTASI)[number];
+
+/** Jenis kelamin pendaftar. */
+export const JENIS_KELAMIN = ["laki_laki", "perempuan"] as const;
+export type JenisKelamin = (typeof JENIS_KELAMIN)[number];
+export const LABEL_JENIS_KELAMIN: Record<string, string> = {
+  laki_laki: "Laki-laki",
+  perempuan: "Perempuan",
+};
 
 // ─── Validasi Pendaftaran (dari formulir) ────────────────────────
 export const pendaftaranSchema = z.object({
@@ -11,6 +18,9 @@ export const pendaftaranSchema = z.object({
     .string()
     .min(1, "Nama wajib diisi.")
     .max(255, "Nama terlalu panjang."),
+  jenisKelamin: z.enum(JENIS_KELAMIN, {
+    message: "Jenis kelamin wajib dipilih.",
+  }),
   whatsapp: z
     .string()
     .min(1, "Nomor WhatsApp wajib diisi.")
@@ -37,15 +47,6 @@ export const pendaftaranSchema = z.object({
     .array(z.string())
     .min(1, "Pilih minimal satu tujuan."),
   sumber: z.string().optional().default(""),
-  // Kode affiliate dari tautan /daftar?ref=IKXXXXXX. Kosong boleh.
-  kodeAfiliasi: z
-    .string()
-    .trim()
-    .max(30)
-    .optional()
-    .default("")
-    .transform((v) => v.toUpperCase())
-    .refine((v) => !v || KODE_AFILIASI_RE.test(v), "Kode afiliasi tidak valid."),
   wilayah: z.enum(["jabodetabek", "luar_jabodetabek", "luar_negeri"], {
     message: "Wilayah domisili wajib dipilih.",
   }),
@@ -138,56 +139,4 @@ export const konsultasiPosisiSchema = z
 // ─── Waitinglist ─────────────────────────────────────────────────
 export const waitinglistSchema = z.object({
   catatan: z.string().max(500, "Catatan maksimal 500 karakter.").optional().default(""),
-});
-
-// ─── Afiliasi ────────────────────────────────────────────────────
-export const affiliateDaftarSchema = z.object({
-  nama: z
-    .string()
-    .trim()
-    .min(1, "Nama wajib diisi.")
-    .max(255, "Nama terlalu panjang."),
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .min(1, "Email wajib diisi.")
-    .email("Masukkan alamat email yang valid."),
-  whatsapp: z
-    .string()
-    .trim()
-    .min(1, "Nomor WhatsApp wajib diisi.")
-    .regex(/^\+?[0-9][0-9\s-]{6,24}$/, "Masukkan nomor WhatsApp yang valid."),
-  password: passwordSchema,
-  provinsi: z.string().trim().min(1, "Pilih provinsi.").max(100),
-  kabupaten: z.string().trim().min(1, "Pilih kabupaten/kota.").max(100),
-  kecamatan: z.string().trim().min(1, "Pilih kecamatan.").max(100),
-  desa: z.string().trim().min(1, "Pilih desa/kelurahan.").max(100),
-});
-
-export const affiliateProfilSchema = z.object({
-  bankNama: z.string().trim().max(100, "Nama bank terlalu panjang.").default(""),
-  bankNo: z
-    .string()
-    .trim()
-    .max(100, "Nomor rekening terlalu panjang.")
-    .default(""),
-  bankAtasNama: z
-    .string()
-    .trim()
-    .max(150, "Atas nama terlalu panjang.")
-    .default(""),
-});
-
-export const affiliatePencairanSchema = z.object({
-  konfirmasi: z.literal(true, {
-    message: "Konfirmasi pencairan wajib dicentang.",
-  }),
-});
-
-export const adminPencairanSchema = z.object({
-  status: z.enum(["dibayar", "ditolak"], {
-    message: "Status harus dibayar atau ditolak.",
-  }),
-  catatan: z.string().trim().max(500, "Catatan maksimal 500 karakter.").default(""),
 });

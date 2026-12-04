@@ -49,8 +49,6 @@ export async function POST(req: NextRequest) {
     const hash = await bcrypt.hash(password, 10);
     if (row.tipe === "admin")
       await prisma.adminUser.update({ where: { id: row.userId }, data: { password: hash } });
-    else if (row.tipe === "afiliasi")
-      await prisma.affiliate.update({ where: { id: row.userId }, data: { password: hash } });
     else if (row.tipe === "peserta")
       await prisma.pendaftaran.update({ where: { id: row.userId }, data: { password: hash } });
     else return fail(TIDAK_VALID);

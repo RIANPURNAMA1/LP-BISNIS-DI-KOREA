@@ -305,22 +305,9 @@ Build gagal	npm ci, periksa environment dan error build
 Domain tidak bisa diakses	Periksa DNS, firewall, dan konfigurasi Nginx
 SSL gagal	Pastikan DNS mengarah ke VPS dan port 80 terbuka
 PM2 tidak aktif setelah reboot	Jalankan ulang pm2 startup, kemudian pm2 save
-16. Catatan setup fitur afiliasi
-Migration 20261123000000_afiliasi dijalankan otomatis oleh npx prisma migrate deploy (langkah 12). Migration ini membuat tabel affiliate, referral, komisi, payout, dan dua baris pengaturan awal.
-
-Halaman yang tersedia:
-- /afiliasi — pendaftaran affiliate (publik, langsung aktif tanpa persetujuan admin)
-- /afiliasi/login — login affiliate (akun terpisah dari peserta)
-- /afiliasi/dashboard — kode undangan, saldo, referral, komisi, pencairan, rekening
-- /admin/afiliasi — daftar affiliate, detail, dan pemrosesan pencairan (menu "Afiliasi" di sidebar admin)
-
-Pengaturan admin: buka /admin/pengaturan, kartu "Afiliasi". Nominal komisi per referral terverifikasi (default Rp10.000) dan minimal pencairan (default Rp50.000) dapat diubah kapan saja. Perubahan komisi hanya berlaku untuk pembayaran yang diverifikasi setelahnya.
-
-Izin folder: aplikasi menulis bukti transfer pencairan ke storage/bukti-pencairan/. Pastikan folder tersebut dapat ditulis oleh user PM2 (perlakuan sama seperti storage/bukti-bayar/).
-
-Alur komisi: affiliate membagikan /daftar?ref=KODE. Saat peserta mendaftar dan admin menyetujui pembayaran aktivasi Rp29.900, satu komisi otomatis dibuat (idempoten). Self-referral diblokir berdasarkan email dan nomor WhatsApp. Pencairan diambil manual oleh affiliate, lalu admin mengunggah bukti transfer di /admin/afiliasi.
-
-Notifikasi: email affiliate memakai konfigurasi SMTP di /admin/email; notifikasi WA admin mengikuti pengaturan nomor WA dan status koneksi WhatsApp. Jika email belum dikonfigurasi, pengiriman notifikasi hanya dicatat di log (tidak menggagalkan transaksi).
+16. Catatan fitur afiliasi (sudah dihapus)
+Fitur afiliasi sudah dihapus dari aplikasi (halaman, API, menu admin, kode ?ref= di pendaftaran, dan notifikasi). Tautan lama /afiliasi... diarahkan ke beranda, dan parameter ?ref= di /daftar diabaikan.
+Tabel database lama (affiliate, referral, komisi, payout) dan migration 20261123000000_afiliasi sengaja tetap ada agar data lama tidak hilang. Jangan hapus tabel tersebut tanpa persetujuan.
 
 <!-- backup -->
 
@@ -435,7 +422,7 @@ Jika upload masih mentok di persentase tertentu di VPS:
 - Bukti disimpan di folder `storage/bukti-bayar/` dan disajikan lewat
   `/api/bukti-bayar/<nama>` (hanya untuk user yang sudah login). Pastikan folder
   tersebut bisa ditulis oleh user PM2.
-- Rekening bank tujuan (metode pembayaran hanya transfer bank) dan dua link grup (Korean Bisnis Klub + Grup Konsultasi
+- Rekening bank tujuan (metode pembayaran hanya transfer bank) dan dua link grup (Korea Bisnis Klub + Grup Konsultasi
   Lanjutan) diatur di `/admin/pengaturan`; halaman pembayaran aktivasi peserta ada di
   `/pembayaran`. Setelah terverifikasi, peserta boleh masuk `/peserta`.
 - Pembayaran konsultasi Rp29.900 yang lama sudah dihapus dari alur member; URL

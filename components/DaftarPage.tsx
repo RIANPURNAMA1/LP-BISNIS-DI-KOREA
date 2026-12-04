@@ -21,6 +21,7 @@ export class RegistrationFieldError extends Error {
 export type RegistrationPayload = {
   password: string;
   nama: string;
+  jenisKelamin: "laki_laki" | "perempuan";
   whatsapp: string;
   email: string;
   provinsi: string;
@@ -34,8 +35,6 @@ export type RegistrationPayload = {
   pendapatan: string;
   tujuan: string[];
   sumber: string;
-  /** Kode affiliate dari tautan undangan (/daftar?ref=...), boleh kosong. */
-  kodeAfiliasi: string;
   /** jabodetabek | luar_jabodetabek | luar_negeri — menentukan grup WhatsApp. */
   wilayah: "jabodetabek" | "luar_jabodetabek" | "luar_negeri";
 };
@@ -51,6 +50,7 @@ type Domisili = "indonesia" | "luar";
 type FormState = {
   domisili: Domisili;
   nama: string;
+  jenisKelamin: "" | "laki_laki" | "perempuan";
   whatsapp: string;
   kodeWhatsapp: string; // kode negara, tanpa "+"
   email: string;
@@ -79,6 +79,7 @@ type FormState = {
 const initialForm: FormState = {
   domisili: "indonesia",
   nama: "",
+  jenisKelamin: "",
   whatsapp: "",
   kodeWhatsapp: "",
   email: "",
@@ -555,7 +556,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function DaftarPage({
   onSubmit,
   homeHref = "/",
-  kodeAfiliasi = "",
 }: {
   /** Kirim data ke backend. Jika tidak diisi, data hanya ditampilkan di console. */
   onSubmit?: (
@@ -563,8 +563,6 @@ export default function DaftarPage({
   ) => Promise<RegistrationResult> | RegistrationResult;
   /** Tujuan tautan "Kembali ke beranda". */
   homeHref?: string;
-  /** Kode affiliate yang terbawa dari query string ?ref=. */
-  kodeAfiliasi?: string;
 }) {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormState>(initialForm);
@@ -758,6 +756,7 @@ export default function DaftarPage({
       const isLuar = form.domisili === "luar";
 
       if (!form.nama.trim()) e.nama = req;
+      if (!form.jenisKelamin) e.jenisKelamin = "Pilih jenis kelamin Anda.";
 
       if (!form.whatsapp.trim()) e.whatsapp = req;
       else if (isLuar) {
@@ -856,6 +855,7 @@ export default function DaftarPage({
     const payload: RegistrationPayload = {
       password: form.password,
       nama: form.nama.trim(),
+      jenisKelamin: form.jenisKelamin as "laki_laki" | "perempuan",
       whatsapp: isLuar
         ? `+${kode} ${form.whatsapp.trim()}`
         : form.whatsapp.trim(),
@@ -873,7 +873,6 @@ export default function DaftarPage({
       tujuan: tujuanLain ? [...form.tujuan, tujuanLain] : form.tujuan,
       sumber:
         form.sumber === STATUS_LAIN ? form.sumberLain.trim() : form.sumber,
-      kodeAfiliasi,
       wilayah: isLuar
         ? "luar_negeri"
         : JABODETABEK_KABUPATEN_IDS.has(form.kabupatenId)
@@ -981,11 +980,6 @@ export default function DaftarPage({
                   Isi data berikut dengan benar. Hanya membutuhkan beberapa
                   menit.
                 </p>
-                {kodeAfiliasi && (
-                  <p className="mt-3 inline-flex rounded-full bg-[#0052A4]/10 px-3 py-1 text-xs font-semibold text-[#0052A4]">
-                    Anda mendaftar melalui undangan affiliate · {kodeAfiliasi}
-                  </p>
-                )}
 
                 <ol
                   className="mt-6 flex items-center"
@@ -1080,6 +1074,34 @@ export default function DaftarPage({
                         className={cls(errors.nama)}
                         aria-invalid={!!errors.nama}
                       />
+                    </Field>
+
+                    <Field
+                      label="Jenis kelamin"
+                      required
+                      error={errors.jenisKelamin}
+                    >
+                      <div
+                        role="radiogroup"
+                        aria-label="Jenis kelamin"
+                        aria-invalid={!!errors.jenisKelamin}
+                        className="grid grid-cols-2 gap-3"
+                      >
+                        <Choice
+                          type="radio"
+                          name="jenisKelamin"
+                          label="Laki-laki"
+                          checked={form.jenisKelamin === "laki_laki"}
+                          onChange={() => set("jenisKelamin", "laki_laki")}
+                        />
+                        <Choice
+                          type="radio"
+                          name="jenisKelamin"
+                          label="Perempuan"
+                          checked={form.jenisKelamin === "perempuan"}
+                          onChange={() => set("jenisKelamin", "perempuan")}
+                        />
+                      </div>
                     </Field>
 
                     <GroupTitle

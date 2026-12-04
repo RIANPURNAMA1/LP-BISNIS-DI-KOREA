@@ -21,26 +21,12 @@ export async function GET() {
             email: true,
             eventStatus: true,
             posisiKonsultasi: true,
-            referral: {
-              select: {
-                status: true,
-                affiliate: { select: { id: true, nama: true, kode: true } },
-              },
-            },
           },
         },
       },
     });
     const rows = data.map(({ pendaftaran, ...w }) => ({
       ...w,
-      afiliasi: pendaftaran.referral
-        ? {
-            id: pendaftaran.referral.affiliate.id,
-            nama: pendaftaran.referral.affiliate.nama,
-            kode: pendaftaran.referral.affiliate.kode,
-            status: pendaftaran.referral.status,
-          }
-        : null,
       pendaftaran: {
         id: pendaftaran.id,
         nama: pendaftaran.nama,

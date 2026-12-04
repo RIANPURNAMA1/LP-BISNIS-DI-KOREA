@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  Bot,
   CheckCircle2,
   Clock,
   CreditCard,
@@ -50,6 +51,24 @@ type Counts = Record<StatusBayar | "all", number>;
 type Filter = StatusBayar | "all";
 type Dialog = { item: Pembayaran; mode: "bukti" | "konfirmasi" | "tolak" } | null;
 type Toast = { type: "success" | "error"; text: string } | null;
+type AntrianAi = {
+  aktif: boolean;
+  antrian: { id: number; nama: string; jumlah: number; state: "antri" | "diperiksa"; sejak: number }[];
+  riwayat: {
+    id: number;
+    nama: string;
+    jumlah: number;
+    hasil: "disetujui" | "manual" | "gagal";
+    catatan: string;
+    selesai: number;
+  }[];
+};
+const antrianKosong: AntrianAi = { aktif: true, antrian: [], riwayat: [] };
+
+function durasi(ms: number) {
+  const d = Math.max(0, Math.floor(ms / 1000));
+  return d < 60 ? `${d} dtk` : `${Math.floor(d / 60)} mnt ${d % 60} dtk`;
+}
 
 const countKosong: Counts = { all: 0, menunggu: 0, dikonfirmasi: 0, ditolak: 0 };
 
@@ -162,6 +181,9 @@ export default function AdminPembayaran() {
   const [catatan, setCatatan] = useState("");
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<Toast>(null);
+  const [antrianAi, setAntrianAi] = useState<AntrianAi>(antrianKosong);
+  const [modalAi, setModalAi] = useState(false);
+  const riwayatTerakhir = useRef<number | null>(null);
 
   const [limit, setLimit] = useState(0);
   const limitRef = useRef(0);
@@ -212,6 +234,34 @@ export default function AdminPembayaran() {
 
   useEffect(() => {
     void muat();
+  }, [muat]);
+
+  // Pantau antrian AI tiap 3 detik. Saat ada hasil baru, daftar pembayaran ikut diperbarui.
+  useEffect(() => {
+    let batal = false;
+    async function ambil() {
+      try {
+        const res = await fetch("/api/admin/pembayaran/antrian-ai", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (batal || !json.success) return;
+        setAntrianAi({ aktif: json.aktif, antrian: json.antrian, riwayat: json.riwayat });
+        const terbaru: number | null = json.riwayat?.[0]?.selesai ?? null;
+        if (riwayatTerakhir.current !== null && (terbaru ?? 0) !== riwayatTerakhir.current) {
+          void muat();
+          window.dispatchEvent(new Event("pembayaran:berubah"));
+        }
+        riwayatTerakhir.current = terbaru ?? 0;
+      } catch {
+        /* abaikan, coba lagi pada putaran berikutnya */
+      }
+    }
+    void ambil();
+    const t = window.setInterval(ambil, 3000);
+    return () => {
+      batal = true;
+      window.clearInterval(t);
+    };
   }, [muat]);
 
   function handleSearch(e: React.FormEvent) {
@@ -280,6 +330,18 @@ export default function AdminPembayaran() {
             tolak. Peserta akan mendapat email setelah disetujui.
           </p>
         </div>
+        <button
+          onClick={() => setModalAi(true)}
+          className={`${btnGhost} ml-auto shrink-0 !px-3.5 !py-2`}
+        >
+          <Bot className="h-4 w-4 text-[#0052A4]" />
+          Antrian AI
+          {antrianAi.antrian.length > 0 && (
+            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#0052A4] px-1.5 text-[11px] font-bold text-white">
+              {antrianAi.antrian.length}
+            </span>
+          )}
+        </button>
       </div>
 
       {toast && (
@@ -448,12 +510,32 @@ export default function AdminPembayaran() {
                         } else if (c.key === "jumlah") {
                           content = <span className="font-semibold text-[#0052A4]">{text}</span>;
                         } else if (c.key === "status") {
-                          content = <StatusBadge status={item.status} />;
+                          const sedangAi = antrianAi.antrian.find((a) => a.id === item.id);
+                          content = (
+                            <span className="inline-flex items-center gap-1.5">
+                              <StatusBadge status={item.status} />
+                              {item.status === "menunggu" && sedangAi && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-sky-200">
+                                  <Bot className="h-3 w-3" />
+                                  {sedangAi.state === "diperiksa" ? "Diperiksa AI" : "Antri AI"}
+                                </span>
+                              )}
+                            </span>
+                          );
                         } else if (c.key === "akses") {
                           content = <AksesBadge aktif={!!item.pendaftaran?.aksesAktifAt} />;
                         } else if (c.key === "catatan" && item.catatanAdmin) {
                           content = (
-                            <span title={item.catatanAdmin} className="text-red-600">
+                            <span
+                              title={item.catatanAdmin}
+                              className={
+                                item.status === "dikonfirmasi"
+                                  ? "text-emerald-600"
+                                  : item.status === "menunggu"
+                                    ? "text-amber-600"
+                                    : "text-red-600"
+                              }
+                            >
                               {text}
                             </span>
                           );
@@ -544,6 +626,136 @@ export default function AdminPembayaran() {
           </div>
         )}
       </div>
+
+      {modalAi && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/60 p-4"
+          onClick={(e) => e.target === e.currentTarget && setModalAi(false)}
+        >
+          <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+              <div className="flex items-center gap-3">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#0052A4]/10 text-[#0052A4]">
+                  <Bot className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Antrian verifikasi AI</h3>
+                  <p className="text-[11px] text-slate-500">
+                    Diperbarui otomatis tiap 3 detik. AI memeriksa satu bukti per giliran.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setModalAi(false)}
+                aria-label="Tutup"
+                className="grid h-8 w-8 place-items-center rounded-full text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="max-h-[70vh] space-y-5 overflow-y-auto p-5">
+              {!antrianAi.aktif && (
+                <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200">
+                  AI belum aktif (OPENAI_API_KEY belum diatur). Semua bukti diperiksa manual.
+                </p>
+              )}
+
+              <section>
+                <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                  Sedang diperiksa & menunggu giliran
+                </h4>
+                {antrianAi.antrian.length === 0 ? (
+                  <p className="mt-2 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">
+                    Tidak ada bukti dalam antrian AI.
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-2">
+                    {antrianAi.antrian.map((a, i) => (
+                      <li
+                        key={a.id}
+                        className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 ring-1 ${
+                          a.state === "diperiksa"
+                            ? "bg-sky-50 ring-sky-200"
+                            : "bg-white ring-slate-200"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900">
+                            {a.nama}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {formatRupiah(a.jumlah)} ·{" "}
+                            {a.state === "diperiksa"
+                              ? `diperiksa ${durasi(Date.now() - a.sejak)}`
+                              : `antrian ke-${i + 1}, menunggu ${durasi(Date.now() - a.sejak)}`}
+                          </p>
+                        </div>
+                        {a.state === "diperiksa" ? (
+                          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-sky-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+                            <Loader2 className="h-3 w-3 animate-spin" /> Sedang diverifikasi AI
+                          </span>
+                        ) : (
+                          <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                            Antri
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section>
+                <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                  Hasil terbaru
+                </h4>
+                {antrianAi.riwayat.length === 0 ? (
+                  <p className="mt-2 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">
+                    Belum ada hasil sejak server dijalankan.
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-2">
+                    {antrianAi.riwayat.map((r) => (
+                      <li
+                        key={`${r.id}-${r.selesai}`}
+                        className="flex items-start justify-between gap-3 rounded-xl bg-white px-4 py-3 ring-1 ring-slate-200"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900">
+                            {r.nama}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {formatRupiah(r.jumlah)} · {durasi(Date.now() - r.selesai)} lalu
+                          </p>
+                          <p className="mt-0.5 text-xs text-slate-600">{r.catatan}</p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                            r.hasil === "disetujui"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : r.hasil === "manual"
+                                ? "bg-amber-50 text-amber-700"
+                                : "bg-red-50 text-red-700"
+                          }`}
+                        >
+                          {r.hasil === "disetujui"
+                            ? "Dikonfirmasi AI"
+                            : r.hasil === "manual"
+                              ? "Perlu cek manual"
+                              : "AI gagal"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          </div>
+        </div>
+      )}
 
       {dialog && (
         <div

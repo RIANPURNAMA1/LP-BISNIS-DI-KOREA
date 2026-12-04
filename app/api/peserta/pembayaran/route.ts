@@ -11,8 +11,11 @@ import {
   METODE_BAYAR,
   buktiUrl,
   channelOptions,
+  nominalBayar,
+  pastikanKodeBayar,
   type MetodeBayar,
 } from "@/lib/pembayaran";
+import { screeningBuktiAi } from "@/lib/ai-screening";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -90,6 +93,8 @@ export async function POST(req: NextRequest) {
         email: true,
         videoSelesaiAt: true,
         konsultasiAt: true,
+        kodeBayar: true,
+        batasBayarAt: true,
       },
     });
     if (!p) return fail("Data peserta tidak ditemukan.", 404);
@@ -105,6 +110,11 @@ export async function POST(req: NextRequest) {
       return fail(
         "Pembayaran Anda sedang diverifikasi admin. Hubungi admin jika ingin mengganti bukti.",
         409
+      );
+    if (p.batasBayarAt && new Date() > p.batasBayarAt)
+      return fail(
+        "Batas waktu 24 jam untuk aktivasi sudah habis. Silakan hubungi admin.",
+        403
       );
 
     const form = await req.formData().catch(() => null);
@@ -136,6 +146,7 @@ export async function POST(req: NextRequest) {
     filePath = path.join(UPLOAD_DIR, fileName);
     await writeFile(filePath, Buffer.from(await blob.arrayBuffer()));
 
+    const kodeBayar = await pastikanKodeBayar(peserta.id);
     const pembayaran = await prisma.pembayaranKonsultasi.create({
       data: {
         pendaftaranId: peserta.id,
@@ -146,10 +157,13 @@ export async function POST(req: NextRequest) {
         namaChannel,
         namaPengirim,
         buktiBayar: buktiUrl(fileName),
-        jumlah: HARGA_KONSULTASI,
+        jumlah: nominalBayar(kodeBayar),
+        kodeBayar,
         status: "menunggu",
       },
     });
+
+    void screeningBuktiAi(pembayaran.id);
 
     return NextResponse.json({
       success: true,

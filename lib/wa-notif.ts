@@ -1,6 +1,8 @@
 import prisma from "@/lib/db";
 import { SITE_URL } from "@/lib/site";
 import { getWaSnapshot, normalizeNumber, sendWaText } from "@/lib/whatsapp";
+import { getEmailSettings } from "@/lib/email";
+import { formatRupiah, HARGA_KONSULTASI, nominalBayar } from "@/lib/pembayaran";
 
 export const KEY_NOTIF_ENABLED = "wa_notif_enabled";
 export const KEY_NOTIF_NUMBERS = "wa_notif_numbers";
@@ -208,16 +210,28 @@ export async function notifyWaitinglistBaru(p: {
   }
 }
 
-/* ---------------- afiliasi ---------------- */
+/**
+ * WA ke pendaftar baru: isi mengikuti email pendaftaran (teks admin),
+ * ditambah link halaman pembayaran untuk upload bukti transfer.
+ * Tidak pernah melempar error; pendaftaran tidak ikut gagal.
+ */
+const waktuJakarta = (d: Date) =>
+  d.toLocaleString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }) + " WIB";
 
-async function kirimWaKe(
-  numbers: string[],
-  lines: string[],
-  label: string
-) {
+/** Kirim ke satu peserta; tidak pernah melempar error. */
+async function kirimWaPeserta(whatsapp: string, lines: string[], label: string) {
   try {
-    if (!numbers.length || getWaSnapshot().status !== "connected") return;
-    const hasil = await sendWaText(numbers, lines.join("\n"));
+    const nomor = normalizeNumber(whatsapp);
+    if (nomor.length < 8 || nomor.length > 15) return;
+    if (getWaSnapshot().status !== "connected") return;
+    const hasil = await sendWaText([nomor], lines.join("\n"));
     const gagal = hasil.filter((r) => !r.ok);
     if (gagal.length) console.error(`[wa] ${label} gagal:`, gagal);
   } catch (e) {
@@ -225,104 +239,73 @@ async function kirimWaKe(
   }
 }
 
-async function nomorWaAdmin() {
-  const settings = await getNotifSettings();
-  return settings.enabled ? settings.numbers : [];
-}
-
-function nomorWaAfiliasi(raw: string) {
-  const n = normalizeNumber(raw);
-  return n.length >= 8 && n.length <= 15 ? [n] : [];
-}
-
-/** Affiliate baru (inkom WA ke admin). */
-export async function notifyAfiliasiBaru(p: {
+/**
+ * WA ke pendaftar baru: isi mengikuti email pendaftaran (teks admin),
+ * ditambah biaya, kode unik transfer, batas bayar, dan link upload bukti.
+ */
+export async function notifyPesertaWa(p: {
   nama: string;
   whatsapp: string;
-  email: string;
-  kode: string;
+  kodeBayar?: string | null;
+  batasBayarAt?: Date | null;
 }) {
-  await kirimWaKe(
-    await nomorWaAdmin(),
+  const s = await getEmailSettings().catch(() => null);
+  const base = SITE_URL.replace(/\/+$/, "");
+  const pesan = (s?.message ?? "Selamat anda sudah terdaftar silahkan login disini.").replace(
+    /\{nama\}/gi,
+    p.nama
+  );
+  await kirimWaPeserta(
+    p.whatsapp,
     [
-      "*Affiliate baru*",
-      `Nama: ${p.nama}`,
-      `WhatsApp: ${p.whatsapp}`,
-      `Email: ${p.email}`,
-      `Kode: ${p.kode}`,
-      `${SITE_URL}/admin/afiliasi`,
+      `*Selamat, ${p.nama}!*`,
+      "",
+      pesan,
+      "",
+      `Biaya aktivasi: ${formatRupiah(HARGA_KONSULTASI)}`,
+      `Nominal transfer (dengan kode unik): *${formatRupiah(nominalBayar(p.kodeBayar))}*`,
+      "Mohon transfer persis sesuai nominal tersebut, 2 digit terakhir adalah kode unik Anda.",
+      ...(p.batasBayarAt ? [`Batas bayar: ${waktuJakarta(p.batasBayarAt)} (24 jam)`] : []),
+      "",
+      "Transfer biaya aktivasi, lalu upload bukti transfer di link berikut (login dulu dengan email & password Anda):",
+      `${base}/pembayaran`,
     ],
-    "afiliasi baru"
+    "notifikasi peserta"
   );
 }
 
-/** Komisi baru masuk (WA langsung ke affiliate). */
-export async function notifyKomisiAfiliasi(p: {
-  nama: string;
-  whatsapp: string;
-  jumlah: number;
-  referralNama: string;
-}) {
-  const rupiah = new Intl.NumberFormat("id-ID").format(p.jumlah);
-  await kirimWaKe(
-    nomorWaAfiliasi(p.whatsapp),
+/** Pembayaran aktivasi sudah diverifikasi: peserta boleh masuk ruang member. */
+export async function notifyPesertaWaLunas(p: { nama: string; whatsapp: string }) {
+  const base = SITE_URL.replace(/\/+$/, "");
+  await kirimWaPeserta(
+    p.whatsapp,
     [
-      "*Komisi affiliate baru*",
-      `Halo ${p.nama},`,
-      `Pembayaran peserta ${p.referralNama} sudah terverifikasi.`,
-      `Komisi: Rp${rupiah}`,
-      `Saldo bisa dilihat di ${SITE_URL}/afiliasi/dashboard`,
+      `*Selamat, ${p.nama}! Pembayaran Anda sudah diverifikasi.*`,
+      "",
+      "Akun Anda sudah aktif. Silakan login ke Ruang Member Bisnis di Korea dan nikmati seluruh isinya:",
+      `${base}/login`,
     ],
-    "komisi affiliate"
+    "notifikasi lunas peserta"
   );
 }
 
-/** Pengajuan pencairan baru (WA ke admin). */
-export async function notifyPencairanAfiliasi(p: {
+/** Pengingat: batas 24 jam bayar sudah habis dan belum ada bukti yang diterima. */
+export async function notifyPesertaWaBatasHabis(p: {
   nama: string;
   whatsapp: string;
-  jumlah: number;
+  nominal?: number;
 }) {
-  const rupiah = new Intl.NumberFormat("id-ID").format(p.jumlah);
-  await kirimWaKe(
-    await nomorWaAdmin(),
+  await kirimWaPeserta(
+    p.whatsapp,
     [
-      "*Pengajuan pencairan affiliate*",
-      `Nama: ${p.nama}`,
-      `WhatsApp: ${p.whatsapp}`,
-      `Jumlah: Rp${rupiah}`,
-      `Proses: ${SITE_URL}/admin/afiliasi`,
+      `*Halo ${p.nama}, aktivasi akun Anda belum dibayar.*`,
+      "",
+      "Batas waktu 24 jam untuk pembayaran sudah habis dan kami belum menerima bukti transfer Anda.",
+      ...(p.nominal ? [`Nominal aktivasi Anda: *${formatRupiah(p.nominal)}*`] : []),
+      "",
+      "Segera selesaikan pembayaran agar akun aktif dan Anda bisa menikmati seluruh isi ruang member. Karena form pembayaran sudah tertutup, silakan balas pesan ini atau hubungi admin untuk dibukakan kembali.",
     ],
-    "pencairan affiliate"
-  );
-}
-
-/** Hasil pencairan (WA langsung ke affiliate). */
-export async function notifyPencairanDiprosesAfiliasi(p: {
-  nama: string;
-  whatsapp: string;
-  status: "dibayar" | "ditolak";
-  jumlah: number;
-  catatan?: string;
-}) {
-  const rupiah = new Intl.NumberFormat("id-ID").format(p.jumlah);
-  const lines =
-    p.status === "dibayar"
-      ? [
-          "*Pencairan komisi berhasil*",
-          `Halo ${p.nama}, komisi sebesar Rp${rupiah} sudah ditransfer.`,
-          `Cek bukti transfer di ${SITE_URL}/afiliasi/dashboard`,
-        ]
-      : [
-          "*Pencairan komisi ditolak*",
-          `Halo ${p.nama}, pengajuan pencairan Rp${rupiah} belum dapat diproses.`,
-          ...(p.catatan ? [`Catatan admin: ${p.catatan}`] : []),
-          `Saldo Anda dikembalikan. Ajukan lagi di ${SITE_URL}/afiliasi/dashboard`,
-        ];
-  await kirimWaKe(
-    nomorWaAfiliasi(p.whatsapp),
-    lines,
-    "pencairan diproses"
+    "pengingat batas bayar"
   );
 }
 

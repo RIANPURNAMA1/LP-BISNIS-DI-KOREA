@@ -19,7 +19,7 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      // Satu form untuk semua peran: admin, affiliate, dan peserta.
+      // Satu form untuk semua peran: admin dan peserta.
       const result = await signIn("credentials", {
         email,
         password,
@@ -30,12 +30,7 @@ export default function LoginPage() {
         return;
       }
 
-      const rawCallback = new URLSearchParams(window.location.search).get("callbackUrl");
-      // URL lama /afiliasi/login kini memakai /login, arahkan ke dashboard-nya.
-      const callbackUrl =
-        rawCallback && rawCallback.startsWith("/afiliasi/login")
-          ? "/afiliasi/dashboard"
-          : rawCallback;
+      const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
       const session = await getSession();
       const user = session?.user as
         | { role?: string; aksesAktif?: boolean }
@@ -44,19 +39,10 @@ export default function LoginPage() {
       // Diambil dari JWT saat login; bukan satu-satunya otoritas akses.
       const aksesAktif = !!user?.aksesAktif;
 
-      const prefix =
-        role === "admin" ? "/admin" : role === "afiliasi" ? "/afiliasi" : "/peserta";
       // Peserta selalu masuk ke /peserta; yang belum aktif melihat kartu aktivasi di sana.
-      const home =
-        role === "admin"
-          ? "/admin"
-          : role === "afiliasi"
-            ? "/afiliasi/dashboard"
-            : "/peserta";
+      const home = role === "admin" ? "/admin" : "/peserta";
       const callbackAllowed =
-        callbackUrl &&
-        callbackUrl.startsWith(prefix) &&
-        (role === "admin" || role === "afiliasi" || aksesAktif);
+        callbackUrl && callbackUrl.startsWith(home) && (role === "admin" || aksesAktif);
       const destination = callbackAllowed ? callbackUrl : home;
 
       router.push(destination);

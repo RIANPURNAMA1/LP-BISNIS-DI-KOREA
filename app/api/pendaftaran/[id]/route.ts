@@ -47,28 +47,12 @@ export async function GET(
       select: { id: true, tanggal: true, jam: true, status: true, catatan: true },
     });
 
-    const referral = await prisma.referral.findUnique({
-      where: { pendaftaranId: id },
-      select: {
-        status: true,
-        affiliate: { select: { id: true, nama: true, kode: true } },
-      },
-    });
-
     return NextResponse.json({
       success: true,
       data: {
         ...data,
         tujuan: parseTujuan(data.tujuan),
         jadwal: pilihJadwal(jadwalSesi),
-        afiliasi: referral
-          ? {
-              id: referral.affiliate.id,
-              nama: referral.affiliate.nama,
-              kode: referral.affiliate.kode,
-              status: referral.status,
-            }
-          : null,
       },
     });
   } catch (error) {

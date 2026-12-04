@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense } from "react";
-import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import DaftarPage from "@/components/DaftarPage";
 import { RegistrationFieldError } from "@/components/DaftarPage";
@@ -10,10 +9,7 @@ import type {
   RegistrationResult,
 } from "@/components/DaftarPage";
 
-function DaftarDenganReferral() {
-  const params = useSearchParams();
-  const kodeAfiliasi = (params.get("ref") ?? "").trim().toUpperCase();
-
+function FormDaftar() {
   async function handleSubmit(
     data: RegistrationPayload,
   ): Promise<RegistrationResult> {
@@ -49,7 +45,7 @@ function DaftarDenganReferral() {
     return { loggedIn: !!login && !login.error };
   }
 
-  return <DaftarPage onSubmit={handleSubmit} kodeAfiliasi={kodeAfiliasi} />;
+  return <DaftarPage onSubmit={handleSubmit} />;
 }
 
 export default function Daftar() {
@@ -61,7 +57,7 @@ export default function Daftar() {
         </div>
       }
     >
-      <DaftarDenganReferral />
+      <FormDaftar />
     </Suspense>
   );
 }
