@@ -24,15 +24,18 @@ import {
   Search,
   Menu,
   X,
+  Lock,
+  Construction,
   type LucideIcon,
 } from "lucide-react";
+import { FITUR_TERKUNCI, PopupPengembangan, fiturTerkunci } from "@/components/FiturTerkunci";
 
 const NAV_ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/pendaftaran", label: "Data Pendaftar", icon: ClipboardList },
   { href: "/admin/pembayaran", label: "Pembayaran", icon: CreditCard },
   { href: "/admin/kupon", label: "Kupon", icon: Ticket },
-  { href: "/admin/jadwal", label: "Jadwal Konsultasi", icon: CalendarDays },
+  { href: "/admin/jadwal", label: "Business Presentation", icon: CalendarDays },
   { href: "/admin/video", label: "Kelola Video", icon: Video },
   { href: "/admin/video-tracking", label: "Tracking Video", icon: Eye },
   { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings },
@@ -78,6 +81,7 @@ function Tip({ label, children }: { label: string; children: React.ReactNode }) 
 function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
   const [pembayaranMenunggu, setPembayaranMenunggu] = useState(0);
+  const [popupTerkunci, setPopupTerkunci] = useState<string | null>(null);
 
   // Badge jumlah pembayaran masuk yang belum diverifikasi.
   useEffect(() => {
@@ -160,6 +164,25 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
           const badge = item.href === "/admin/pembayaran" ? pembayaranMenunggu : 0;
           const tipLabel =
             badge > 0 ? `${item.label} — ${badge} menunggu verifikasi` : item.label;
+          const terkunci = FITUR_TERKUNCI[item.href];
+          if (terkunci) {
+            return (
+              <Tip key={item.href} label={`${item.label} — tahap pengembangan`}>
+                <button
+                  type="button"
+                  onClick={() => setPopupTerkunci(terkunci)}
+                  aria-label={`${item.label} (terkunci, tahap pengembangan)`}
+                  className={`${itemBase} ${itemPad} w-full text-slate-300 hover:bg-slate-50 hover:text-slate-400`}
+                >
+                  <Icon className="h-[19px] w-[19px] shrink-0" />
+                  <span className="truncate md:hidden">{item.label}</span>
+                  <span className="absolute right-3 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full bg-slate-100 text-slate-500 ring-1 ring-white md:right-1 md:top-1 md:h-4 md:w-4 md:translate-y-0">
+                    <Lock className="h-2.5 w-2.5" />
+                  </span>
+                </button>
+              </Tip>
+            );
+          }
           return (
             <Tip key={item.href} label={tipLabel}>
               <Link
@@ -191,6 +214,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
         })}
       </nav>
 
+      {popupTerkunci && <PopupPengembangan nama={popupTerkunci} onClose={() => setPopupTerkunci(null)} />}
     </aside>
   );
 }
@@ -310,6 +334,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   }
 
   const fullWidth = true;
+  const terkunci = fiturTerkunci(pathname);
 
   return (
     <SessionProvider>
@@ -330,10 +355,41 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                 : "mx-auto mt-6 max-w-7xl px-4 pb-8 sm:px-6 lg:px-8"
             }
           >
-            {children}
+            {terkunci ? <HalamanTerkunci nama={terkunci} /> : children}
           </main>
         </div>
       </div>
     </SessionProvider>
+  );
+}
+
+/** Pengganti isi halaman fitur yang masih terkunci (dibuka langsung lewat URL). */
+function HalamanTerkunci({ nama }: { nama: string }) {
+  const router = useRouter();
+  const [popup, setPopup] = useState(true);
+  return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center rounded-2xl bg-white px-6 py-16 text-center ring-1 ring-slate-200/60">
+      <span className="grid h-14 w-14 place-items-center rounded-full bg-amber-50 text-amber-600">
+        <Construction className="h-7 w-7" />
+      </span>
+      <h1 className="mt-4 text-lg font-bold text-slate-900">{nama} masih terkunci</h1>
+      <p className="mt-1 max-w-md text-sm text-slate-500">Fitur ini sedang dalam tahap pengembangan dan belum bisa digunakan.</p>
+      <Link
+        href="/admin"
+        className="mt-5 inline-flex h-10 items-center rounded-xl bg-[#0052A4] px-5 text-sm font-semibold text-white hover:bg-[#004080]"
+      >
+        Kembali ke Dashboard
+      </Link>
+      {popup && (
+        <PopupPengembangan
+          nama={nama}
+          labelTombol="Kembali ke Dashboard"
+          onClose={() => {
+            setPopup(false);
+            router.push("/admin");
+          }}
+        />
+      )}
+    </div>
   );
 }

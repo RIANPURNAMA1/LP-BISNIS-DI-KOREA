@@ -6,6 +6,7 @@ import EventSelect from "@/components/EventSelect";
 import KelolaStatusJoin from "@/components/KelolaStatusJoin";
 import { useStatusJoin } from "@/hooks/useStatusJoin";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import LihatJadwal from "./LihatJadwal";
 import { formatPosisi, POSISI_OPSI, posisiLabel } from "@/lib/posisi";
 import { Suspense, useEffect, useRef, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -21,6 +22,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  CalendarDays,
   Clock,
   Users,
   MessagesSquare,
@@ -107,7 +109,7 @@ async function buatPdfAkun(akun: AkunBaru[]) {
   doc.save(`akses-akun-peserta-${new Date().toISOString().slice(0, 10)}.pdf`);
 }
 
-type Tab = "semua" | "meeting" | "waiting";
+type Tab = "semua" | "meeting" | "waiting" | "jadwal";
 
 type WaitingRow = {
   id: number;
@@ -246,7 +248,7 @@ const COLUMNS: { key: string; label: string; width: number; get: (r: PendaftarRo
     width: 240,
     get: (r) => formatPosisi(r.posisiKonsultasi) || "Belum",
   },
-  { key: "jadwal", label: "Jadwal Konsultasi", width: 170, get: formatJadwalRow },
+  { key: "jadwal", label: "Jadwal Business Presentation", width: 170, get: formatJadwalRow },
   {
     key: "meeting",
     label: "Konsultasi Lanjutan",
@@ -298,6 +300,16 @@ function PendaftaranList() {
   >(null);
   const [konfirmHapus, setKonfirmHapus] = useState<{ id: number; nama: string } | "massal" | null>(null);
   const [aksesRow, setAksesRow] = useState<number | null>(null);
+  const [jumlahSlot, setJumlahSlot] = useState<number | null>(null);
+
+  // Jumlah slot jadwal yang akan datang (badge tombol "Lihat jadwal" di tab Business Presentation).
+  useEffect(() => {
+    const hariIni = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+    fetch("/api/admin/jadwal/slot", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => j.success && setJumlahSlot((j.data as { tanggal: string }[]).filter((s) => s.tanggal >= hariIni).length))
+      .catch(() => {});
+  }, []);
   // Password plain hanya ada sekali (di DB berupa hash); simpan agar PDF bisa diunduh ulang.
   const [akunBaru, setAkunBaru] = useState<AkunBaru[]>([]);
 
@@ -486,7 +498,7 @@ function PendaftaranList() {
       "Video Selesai",
       "Konsultasi Lanjutan",
       "Posisi Konsultasi",
-      "Jadwal Konsultasi",
+      "Jadwal Business Presentation",
       "Status Jadwal",
     ];
 
@@ -735,13 +747,13 @@ function PendaftaranList() {
             setPage(1);
           }}
           className={`flex shrink-0 items-center gap-2 rounded-t-xl px-3.5 py-2 text-sm transition-colors ${
-            tab === "meeting"
+            tab === "meeting" || tab === "jadwal"
               ? "bg-white font-semibold text-[#0052A4] shadow-sm"
               : "bg-white/60 font-medium text-slate-500 hover:bg-white"
           }`}
         >
           <MessagesSquare className="h-4 w-4" />
-          Konsultasi lanjutan
+          Business Presentation
           <span
             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${
               totalMeeting > 0 ? "bg-emerald-600" : "bg-slate-400"
@@ -771,11 +783,50 @@ function PendaftaranList() {
             {waiting.length}
           </span>
         </button>
+        {(tab === "meeting" || tab === "jadwal") && (
+          <div className="ml-auto inline-flex shrink-0 rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-slate-200/60" role="group" aria-label="Tampilan Business Presentation">
+            <button
+              type="button"
+              onClick={() => setTab("meeting")}
+              aria-pressed={tab === "meeting"}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium transition-colors ${
+                tab === "meeting" ? "bg-[#0052A4] text-white" : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <Users className="h-4 w-4" /> Daftar peserta
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("jadwal")}
+              aria-pressed={tab === "jadwal"}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium transition-colors ${
+                tab === "jadwal" ? "bg-[#0052A4] text-white" : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <CalendarDays className="h-4 w-4" /> Lihat jadwal
+              {jumlahSlot !== null && jumlahSlot > 0 && (
+                <span
+                  title="Slot jadwal yang akan datang"
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                    tab === "jadwal" ? "bg-white/25 text-white" : "bg-[#0052A4]/10 text-[#0052A4]"
+                  }`}
+                >
+                  {jumlahSlot}
+                </span>
+              )}
+            </button>
+          </div>
+        )}
       </div>
 
+      {tab === "jadwal" && <LihatJadwal kategoriAwal={kategoriFilter} />}
+
+      {/* Tetap terpasang (disembunyikan) saat mode Lihat jadwal agar perhitungan tinggi tabel tidak hilang. */}
       <div
         ref={cardRef}
-        className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/60"
+        className={`min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/60 ${
+          tab === "jadwal" ? "hidden" : "flex"
+        }`}
       >
         {/* Toolbar */}
         <div

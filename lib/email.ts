@@ -423,7 +423,7 @@ export async function notifyAksesDiaktifkan(p: { nama: string; email: string }) 
     subjek: "Akun Anda sudah aktif",
     judul: "Akun Peserta Aktif",
     pesan:
-      "Akses ruang member Anda sudah diaktifkan oleh admin. Silakan login untuk menonton video pengarahan, bergabung ke grup, dan memilih jadwal konsultasi lanjutan.",
+      "Akses ruang member Anda sudah diaktifkan oleh admin. Silakan login untuk menonton video pengarahan, bergabung ke grup, dan memilih jadwal Business Presentation.",
     ctaLabel: "Masuk ke halaman peserta",
     ctaHref: "/peserta",
     label: "akses diaktifkan",
@@ -477,12 +477,12 @@ export async function notifyJadwalKonsultasi(p: {
     await kirimEmailTransaksional({
       nama: p.nama,
       email: p.email,
-      subjek: "Jadwal konsultasi lanjutan Anda dikonfirmasi",
-      judul: "Jadwal Konsultasi Dikonfirmasi",
-      pesan: `Jadwal konsultasi lanjutan Anda pada ${p.tanggal} pukul ${p.jam} WIB sudah dikonfirmasi. Admin akan menghubungi Anda untuk informasi selanjutnya.`,
+      subjek: "Jadwal Business Presentation Anda dikonfirmasi",
+      judul: "Jadwal Business Presentation Dikonfirmasi",
+      pesan: `Jadwal Business Presentation Anda pada ${p.tanggal} pukul ${p.jam} WIB sudah dikonfirmasi. Admin akan menghubungi Anda untuk informasi selanjutnya.`,
       ctaLabel: "Lihat halaman peserta",
       ctaHref: "/peserta",
-      label: "jadwal konsultasi",
+      label: "jadwal Business Presentation",
     });
   } catch (e) {
     console.error("[email] notifikasi jadwal gagal:", e);

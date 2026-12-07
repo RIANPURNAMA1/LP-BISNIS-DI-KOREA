@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { requireAdmin } from "@/lib/guard";
 import { MAKS_CATATAN, STATUS_PERMINTAAN, type StatusPermintaan } from "@/lib/permintaan-fitur";
-import { dataStatus, ubahStatusKartu } from "@/lib/task-manage";
+import { dataStatus, ubahStatusHelpdesk } from "@/lib/helpdesk-intake";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,8 @@ const parseId = (v: string) => {
 // ─── PATCH — ubah status dan/atau catatan developer ───
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   try {
-    if (!(await requireAdmin())) return fail("Tidak terautentikasi.", 401);
+    const session = await requireAdmin();
+    if (!session) return fail("Tidak terautentikasi.", 401);
     const id = parseId(params.id);
     if (!id) return fail("ID tidak valid.");
     const body = await req.json().catch(() => null);
@@ -34,15 +35,16 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       if (catatan.length > MAKS_CATATAN) return fail(`Catatan maksimal ${MAKS_CATATAN} karakter.`);
       data.catatanDeveloper = catatan;
     }
-    if (Object.keys(data).length === 0) return fail("Tidak ada perubahan.");
+    if (!statusBaru && Object.keys(data).length === 0) return fail("Tidak ada perubahan.");
 
     const lama = await prisma.permintaanFitur.findUnique({ where: { id } });
     if (!lama) return fail("Permintaan tidak ditemukan.", 404);
 
     if (statusBaru && statusBaru !== lama.status) {
-      // Kartu di Task Manager disamakan dulu; bila gagal status tidak diubah agar tidak saling menimpa.
-      if (lama.cardId) {
-        const galat = await ubahStatusKartu(lama.cardId, statusBaru);
+      // Tiket di Help Desk disamakan dulu; bila gagal status tidak diubah agar tidak saling menimpa.
+      if (lama.helpdeskKode) {
+        const oleh = String(session.user?.name ?? session.user?.email ?? "Admin LP").slice(0, 80);
+        const galat = await ubahStatusHelpdesk(lama.helpdeskKode, statusBaru, oleh);
         if (galat) return fail(`${galat} Status belum diubah.`, 502);
       }
       Object.assign(data, dataStatus(statusBaru, lama.selesaiAt));

@@ -233,7 +233,7 @@ export default function PengaturanGrup() {
             </div>
             <div>
               <label htmlFor="grup-konsultasi" className={labelCls}>
-                Grup Jadwal Konsultasi Online
+                Grup Business Presentation Online
               </label>
               <input
                 id="grup-konsultasi"

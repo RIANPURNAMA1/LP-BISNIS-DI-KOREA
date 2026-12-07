@@ -155,7 +155,7 @@ export default function JadwalSesi({
       {aktif ? (
         <section className="rounded-md border border-slate-200 dark:border-slate-700 p-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-50">
-            <CalendarCheck className="h-4 w-4 text-[#0052A4] dark:text-sky-400" /> Jadwal konsultasi Anda
+            <CalendarCheck className="h-4 w-4 text-[#0052A4] dark:text-sky-400" /> Jadwal Business Presentation Anda
           </h3>
           <p className="mt-2 text-base font-semibold text-slate-900 dark:text-slate-50">
             {formatTanggal(aktif.tanggal)} · {aktif.jam} WIB
@@ -186,7 +186,7 @@ export default function JadwalSesi({
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
-            Jadwal konsultasi untuk kategori{" "}
+            Jadwal Business Presentation untuk kategori{" "}
             <b>{formatPosisi(posisi) || "yang Anda pilih"}</b>. Pilih salah satu slot yang sudah
             ditetapkan admin; setiap slot maksimal diisi <b>5 peserta</b>. Jika slot yang Anda pilih
             sudah penuh, Anda otomatis masuk waitinglist.

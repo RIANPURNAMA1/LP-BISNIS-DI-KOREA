@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { requireAdmin } from "@/lib/guard";
 import { notifyPermintaanFitur } from "@/lib/wa-notif";
-import { kirimKeTaskManage, sinkronStatus } from "@/lib/task-manage";
+import { kirimKeHelpdesk, sinkronStatusHelpdesk } from "@/lib/helpdesk-intake";
 import {
   JENIS_PERMINTAAN,
   LABEL_JENIS,
@@ -25,8 +25,8 @@ export async function GET() {
   try {
     if (!(await requireAdmin())) return fail("Tidak terautentikasi.", 401);
     const rows = await prisma.permintaanFitur.findMany({ orderBy: { id: "desc" } });
-    // Status mengikuti kartu di Task Manager (gagal diam-diam bila tidak terhubung).
-    const data = await sinkronStatus(rows);
+    // Status mengikuti tiket di Help Desk (gagal diam-diam bila tidak terhubung).
+    const data = await sinkronStatusHelpdesk(rows);
     return NextResponse.json({ success: true, data });
   } catch (e) {
     console.error("GET /api/admin/permintaan-fitur error:", e);
@@ -71,10 +71,10 @@ export async function POST(req: NextRequest) {
       pengaju,
     });
 
-    // Teruskan ke Task Manager; bila gagal, permintaan tetap tersimpan dan bisa dikirim ulang.
-    const kirim = await kirimKeTaskManage({ id: row.id, jenis, prioritas, judul, deskripsi, menu, pengaju });
+    // Teruskan ke Help Desk; bila gagal, permintaan tetap tersimpan dan bisa dikirim ulang.
+    const helpdesk = await kirimKeHelpdesk({ id: row.id, jenis, prioritas, judul, deskripsi, menu, pengaju });
     const data = await prisma.permintaanFitur.findUnique({ where: { id: row.id } });
-    return NextResponse.json({ success: true, data, taskManager: kirim });
+    return NextResponse.json({ success: true, data, helpdesk });
   } catch (e) {
     console.error("POST /api/admin/permintaan-fitur error:", e);
     return fail("Terjadi kesalahan server.", 500);

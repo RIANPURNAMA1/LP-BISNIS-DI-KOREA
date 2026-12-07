@@ -213,7 +213,7 @@ export default function AdminJadwal() {
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <header>
-        <h1 className="text-base font-bold text-slate-900">Jadwal Konsultasi Lanjutan</h1>
+        <h1 className="text-base font-bold text-slate-900">Jadwal Business Presentation</h1>
         <p className="mt-0.5 text-sm text-slate-500">
           Atur slot jadwal tiap kategori A–D. Jadwal yang dipilih peserta langsung dikonfirmasi, dan
           bila semua slot penuh peserta masuk waitinglist.

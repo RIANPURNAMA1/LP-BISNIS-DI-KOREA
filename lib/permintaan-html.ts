@@ -1,6 +1,6 @@
 /**
- * Mengubah dokumen editor (JSON blok BlockNote) menjadi HTML sederhana untuk deskripsi kartu
- * di Task Manager. Semua teks di-escape; Task Manager menyaringnya lagi (sanitize-html).
+ * Mengubah dokumen editor (JSON blok BlockNote) menjadi HTML sederhana
+ * untuk diteruskan ke sistem lain (mis. Help Desk). Semua teks di-escape.
  * Murni (tanpa DOM) sehingga bisa dijalankan di server.
  */
 

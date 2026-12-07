@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { requireAdmin } from "@/lib/guard";
-import { kirimKeTaskManage } from "@/lib/task-manage";
+import { kirimKeHelpdesk } from "@/lib/helpdesk-intake";
 
 export const dynamic = "force-dynamic";
 
 const fail = (error: string, status = 400) =>
   NextResponse.json({ success: false, error }, { status });
 
-// ─── POST — kirim (ulang) permintaan ke Task Manager bila belum punya kartu ───
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+// ─── POST — kirim (ulang) permintaan ke Help Desk bila belum punya tiket ───
+export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
   try {
     if (!(await requireAdmin())) return fail("Tidak terautentikasi.", 401);
     const id = Number(params.id);
@@ -17,13 +17,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     const row = await prisma.permintaanFitur.findUnique({ where: { id } });
     if (!row) return fail("Permintaan tidak ditemukan.", 404);
-    // `ulang`: buat kartu baru di tujuan terkini (kartu lama tetap ada di Task Manager).
-    const body = await req.json().catch(() => null);
-    if (row.cardId && body?.ulang !== true)
-      return fail("Permintaan ini sudah punya kartu di Task Manager.");
+    if (row.helpdeskKode) return fail("Permintaan ini sudah punya tiket di Help Desk.");
 
-    const kirim = await kirimKeTaskManage(row);
-    if (!kirim.ok) return fail(kirim.error ?? "Gagal mengirim ke Task Manager.", 502);
+    // ref permintaan-<id>: kirim ulang tidak pernah membuat tiket ganda di Help Desk.
+    const kirim = await kirimKeHelpdesk(row);
+    if (!kirim.ok) return fail(kirim.error ?? "Gagal mengirim ke Help Desk.", 502);
 
     const data = await prisma.permintaanFitur.findUnique({ where: { id } });
     return NextResponse.json({ success: true, data });

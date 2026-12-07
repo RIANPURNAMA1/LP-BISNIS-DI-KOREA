@@ -827,7 +827,7 @@ export default function PesertaFlow({
                     <Lock className="mt-1 h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" />
                     <span>
                       <b>Wajib tonton sampai selesai video ini dulu sebelum melanjutkan.</b> Setelah
-                      selesai, konfirmasi data diri dan pilih jadwal konsultasi lanjutan.
+                      selesai, konfirmasi data diri dan pilih jadwal Business Presentation.
                     </span>
                   </>
                 )}
@@ -886,7 +886,7 @@ export default function PesertaFlow({
                 ) : videoDone ? (
                   konsultasiDone ? (
                     <>
-                      Posisi kamu: <b>{labelPosisi}</b>. Silakan pilih jadwal konsultasi lanjutan
+                      Posisi kamu: <b>{labelPosisi}</b>. Silakan pilih jadwal Business Presentation
                       yang sudah ditetapkan admin.
                     </>
                   ) : (
@@ -1155,7 +1155,7 @@ export default function PesertaFlow({
           onClose={() => setPopup(null)}>
           <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
             {jenisSelesai === "jadwal"
-              ? "Jadwal konsultasi lanjutan Anda sudah dikonfirmasi. Admin akan menghubungi Anda untuk informasi selanjutnya."
+              ? "Jadwal Business Presentation Anda sudah dikonfirmasi. Admin akan menghubungi Anda untuk informasi selanjutnya."
               : "Mohon maaf, jadwal yang Anda pilih sudah penuh. Anda otomatis kami masukkan ke waitinglist dan akan diprioritaskan. Admin akan menghubungi Anda bila ada slot tersedia."}
           </p>
           <button

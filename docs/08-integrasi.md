@@ -127,3 +127,49 @@ Lihat detail sumber di [06-api-reference.md](06-api-reference.md).
 Video pengarahan & materi dapat berupa file unggahan (`/api/video/…`), **YouTube**
 (`youtube.com/watch`, `youtu.be`, `/shorts/`, `/embed/`) atau **Vimeo**; URL dikonversi ke URL embed
 oleh `toEmbedUrl()` / `sumberVideo()`. Thumbnail YouTube diambil otomatis bila admin tidak mengunggah.
+
+## 8.6 Help Desk (helpdesk-next)
+
+Permintaan di **Admin → Dokumentasi → Permintaan Fitur** otomatis menjadi tiket di Help Desk,
+dan status tiket disinkronkan balik ke LP. Kode: `lib/helpdesk-intake.ts`.
+
+### Konfigurasi (.env)
+
+| Variabel | Isi |
+|---|---|
+| `HELPDESK_URL` | Alamat Help Desk, mis. `https://helpdesk.contoh.id` |
+| `HELPDESK_KEY` | **Kunci API server** situs (`hds_…`) dari Help Desk → Situs & Integrasi. Rahasia, hanya di server. |
+| `NEXT_PUBLIC_HELPDESK_URL`, `NEXT_PUBLIC_HELPDESK_SITE_KEY` | Opsional, untuk widget di halaman publik (site key publik `lpk_…`). |
+
+Kosongkan `HELPDESK_URL`/`HELPDESK_KEY` untuk mematikan integrasi; permintaan tetap tersimpan lokal.
+Help Desk adalah satu-satunya tujuan permintaan (menggantikan integrasi Task Manager sebelumnya).
+
+### Alur
+
+1. **Ajukan** (`POST /api/admin/permintaan-fitur`) → `POST {HELPDESK_URL}/api/v1/intake/tickets`
+   dengan `ref = permintaan-<id>`. Kode & tautan tiket disimpan di `helpdesk_kode` / `helpdesk_url`.
+   Deskripsi editor diubah ke teks polos; gambar/lampiran ditulis sebagai URL lengkap.
+2. **Gagal kirim** → permintaan tetap tersimpan; tombol *Kirim ke Help Desk* di detail permintaan
+   (`POST /api/admin/permintaan-fitur/:id/kirim` dengan `{ "tujuan": "helpdesk" }`). Karena `ref` sama,
+   kirim ulang tidak pernah membuat tiket ganda.
+3. **Ubah status di LP** (`PATCH /api/admin/permintaan-fitur/:id`) → tiket di Help Desk ikut diubah
+   lebih dulu; bila Help Desk menolak/tidak terhubung, status di LP tidak diubah (HTTP 502).
+4. **Buka daftar** (`GET /api/admin/permintaan-fitur`) → status diambil dari Help Desk
+   (`GET …/intake/tickets?kode=…`) dan disimpan ke LP. Gagal diam-diam bila Help Desk mati.
+
+### Pemetaan
+
+| LP jenis | Kategori Help Desk |
+|---|---|
+| `bug` | `perbaikan` |
+| `perbaikan` | `konten` |
+| `fitur_baru` | `fitur` |
+
+| Status LP | Status Help Desk |
+|---|---|
+| `baru` | `baru` |
+| `diproses` | `dikerjakan` (dari Help Desk: `ditangani`, `dikerjakan`, `menunggu` → `diproses`) |
+| `selesai` | `selesai` |
+| `ditolak` | `ditolak` |
+
+Prioritas `rendah`/`sedang`/`tinggi` sama di kedua sistem.

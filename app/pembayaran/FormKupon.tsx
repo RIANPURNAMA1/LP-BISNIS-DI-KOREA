@@ -92,7 +92,7 @@ export default function FormKupon({ onBerhasil }: { onBerhasil: () => void }) {
               Aktivasi Berhasil!
             </h3>
             <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
-              Kupon berhasil dipakai dan akun Anda sudah aktif. Video, grup, dan jadwal konsultasi
+              Kupon berhasil dipakai dan akun Anda sudah aktif. Video, grup, dan jadwal Business Presentation
               kini terbuka.
             </p>
             <button

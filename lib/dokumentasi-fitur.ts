@@ -20,7 +20,7 @@ export const MENU_DOKUMENTASI: { nama: string; href: string }[] = [
   { nama: "Data Pendaftar", href: "/admin/pendaftaran" },
   { nama: "Pembayaran", href: "/admin/pembayaran" },
   { nama: "Kupon", href: "/admin/kupon" },
-  { nama: "Jadwal Konsultasi", href: "/admin/jadwal" },
+  { nama: "Business Presentation", href: "/admin/jadwal" },
   { nama: "Kelola Video", href: "/admin/video" },
   { nama: "Tracking Video", href: "/admin/video-tracking" },
   { nama: "Pengaturan", href: "/admin/pengaturan" },
@@ -51,9 +51,9 @@ export const FITUR_DOKUMENTASI: FiturDoc[] = [
   { id: "kupon-kelola", menu: "Kupon", fitur: "Kelola kupon", penjelasan: "Ubah kuota/masa berlaku, nonaktifkan, hapus, salin kode, dan lihat siapa saja yang sudah memakainya.", diperbarui: "2026-12-03" },
 
   // Jadwal
-  { id: "jadwal-slot", menu: "Jadwal Konsultasi", fitur: "Slot jadwal", penjelasan: "Buat slot konsultasi lanjutan per kategori dengan kuota peserta. Peserta memilih slot dari halaman member.", diperbarui: "2026-12-03" },
-  { id: "jadwal-manual", menu: "Jadwal Konsultasi", fitur: "Tambah peserta manual", penjelasan: "Masukkan peserta ke slot secara manual: cari nama dan ceklis banyak peserta sekaligus.", diperbarui: "2026-12-04", riwayat: [{ tanggal: "2026-12-04", catatan: "Fitur dibuat: cari peserta dan ceklis banyak sekaligus." }] },
-  { id: "jadwal-waitinglist", menu: "Jadwal Konsultasi", fitur: "Waitinglist", penjelasan: "Daftar peserta yang menunggu slot. Admin diberi notifikasi WA saat ada yang masuk waitinglist.", diperbarui: "2026-11-28" },
+  { id: "jadwal-slot", menu: "Business Presentation", fitur: "Slot jadwal", penjelasan: "Buat slot Business Presentation per kategori dengan kuota peserta. Peserta memilih slot dari halaman member.", diperbarui: "2026-12-03" },
+  { id: "jadwal-manual", menu: "Business Presentation", fitur: "Tambah peserta manual", penjelasan: "Masukkan peserta ke slot secara manual: cari nama dan ceklis banyak peserta sekaligus.", diperbarui: "2026-12-04", riwayat: [{ tanggal: "2026-12-04", catatan: "Fitur dibuat: cari peserta dan ceklis banyak sekaligus." }] },
+  { id: "jadwal-waitinglist", menu: "Business Presentation", fitur: "Waitinglist", penjelasan: "Daftar peserta yang menunggu slot. Admin diberi notifikasi WA saat ada yang masuk waitinglist.", diperbarui: "2026-11-28" },
 
   // Video
   { id: "video-kelola", menu: "Kelola Video", fitur: "Video lanjutan", penjelasan: "Tambah, ubah, urutkan, dan hapus video lanjutan yang tampil di halaman peserta.", diperbarui: "2026-12-04" },

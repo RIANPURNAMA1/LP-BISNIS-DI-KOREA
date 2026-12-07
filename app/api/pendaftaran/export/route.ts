@@ -43,7 +43,7 @@ const COLUMNS: Column[] = [
   { header: "Video Selesai", width: 20, align: "center" },
   { header: "Konsultasi Lanjutan", width: 20, align: "center" },
   { header: "Posisi Konsultasi", width: 42 },
-  { header: "Jadwal Konsultasi", width: 24, align: "center" },
+  { header: "Jadwal Business Presentation", width: 24, align: "center" },
   { header: "Status Jadwal", width: 20, align: "center" },
   { header: "Pendidikan Terakhir", width: 20, align: "center" },
 ];

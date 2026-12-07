@@ -361,6 +361,9 @@ model PermintaanFitur {
   /// Kartu di Task Manager (kosong = belum terkirim).
   cardId           String?  @map("card_id") @db.VarChar(40)
   cardUrl          String   @default("") @map("card_url") @db.VarChar(500)
+  /// Tiket di Help Desk (kosong = belum terkirim).
+  helpdeskKode     String?  @map("helpdesk_kode") @db.VarChar(16)
+  helpdeskUrl      String   @default("") @map("helpdesk_url") @db.VarChar(500)
   /// Kapan status menjadi selesai (kosong bila belum / dibuka kembali).
   selesaiAt        DateTime? @map("selesai_at")
   createdAt        DateTime @default(now()) @map("created_at")
