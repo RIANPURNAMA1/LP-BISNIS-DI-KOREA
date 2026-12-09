@@ -49,13 +49,18 @@ export async function POST(req: NextRequest) {
     }
 
     // Simpan ke database via Prisma (password disimpan sebagai hash).
-    const { password, ...data } = result.data;
+    const { password, katsmRef, katsmVid, katsmSource, visaBerlakuSampai, pasporBerlakuSampai, ...data } = result.data;
     const daftarPada = new Date();
     const kodeBayar = await generateKodeBayar();
     const pendaftaran = await prisma.pendaftaran.create({
       data: {
         ...data,
+        visaBerlakuSampai: visaBerlakuSampai ? new Date(`${visaBerlakuSampai}T00:00:00Z`) : null,
+        pasporBerlakuSampai: pasporBerlakuSampai ? new Date(`${pasporBerlakuSampai}T00:00:00Z`) : null,
         email,
+        katsmRef: katsmRef ? katsmRef.toUpperCase() : null,
+        katsmVid: katsmVid ?? null,
+        katsmSource: katsmSource ?? null,
         password: await bcrypt.hash(password, 10),
         tujuan: serializeTujuan(result.data.tujuan),
         // Kode unik nominal (mis. 011 → Rp99.011) & batas bayar 24 jam sejak daftar.
@@ -143,9 +148,16 @@ export async function GET(req: NextRequest) {
         ? {}
         : { posisiKonsultasi: { not: null } }),
     };
-    const where = query.meeting === "1" ? meetingWhere : baseWhere;
+    // Belum bayar: akses belum aktif dan tidak ada bukti bayar yang sedang menunggu verifikasi.
+    const belumBayarWhere = {
+      ...baseWhere,
+      aksesAktifAt: null,
+      pembayaran: { none: { status: "menunggu" } },
+    };
+    const where =
+      query.bayar === "belum" ? belumBayarWhere : query.meeting === "1" ? meetingWhere : baseWhere;
 
-    const [rows, totalSemua, totalMeeting] = await Promise.all([
+    const [rows, totalSemua, totalMeeting, totalBelumBayar] = await Promise.all([
       prisma.pendaftaran.findMany({
         omit: { password: true },
         where,
@@ -155,8 +167,10 @@ export async function GET(req: NextRequest) {
       }),
       prisma.pendaftaran.count({ where: baseWhere }),
       prisma.pendaftaran.count({ where: meetingWhere }),
+      prisma.pendaftaran.count({ where: belumBayarWhere }),
     ]);
-    const total = query.meeting === "1" ? totalMeeting : totalSemua;
+    const total =
+      query.bayar === "belum" ? totalBelumBayar : query.meeting === "1" ? totalMeeting : totalSemua;
 
     // Ambil jadwal milik baris yang tampil untuk ditampilkan di kolom admin.
     const jadwalRows = await prisma.jadwalSesi.findMany({
@@ -189,6 +203,7 @@ export async function GET(req: NextRequest) {
       total,
       totalSemua,
       totalMeeting,
+      totalBelumBayar,
       page: query.page,
       totalPages: Math.ceil(total / query.limit),
     });

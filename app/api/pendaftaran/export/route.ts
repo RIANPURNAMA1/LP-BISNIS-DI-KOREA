@@ -46,6 +46,10 @@ const COLUMNS: Column[] = [
   { header: "Jadwal Business Presentation", width: 24, align: "center" },
   { header: "Status Jadwal", width: 20, align: "center" },
   { header: "Pendidikan Terakhir", width: 20, align: "center" },
+  { header: "Visa Korea", width: 22, align: "center" },
+  { header: "Visa Berlaku Sampai", width: 20, align: "center" },
+  { header: "Paspor", width: 16, align: "center" },
+  { header: "Paspor Berlaku Sampai", width: 22, align: "center" },
 ];
 
 const WILAYAH_LABEL: Record<string, string> = {
@@ -114,6 +118,10 @@ export async function GET(req: NextRequest) {
               ? {}
               : { posisiKonsultasi: { not: null } }),
           }
+        : {}),
+      // Belum bayar: akses belum aktif & tidak ada bukti bayar yang menunggu verifikasi.
+      ...(req.nextUrl.searchParams.get("bayar") === "belum"
+        ? { aksesAktifAt: null, pembayaran: { none: { status: "menunggu" } } }
         : {}),
     };
 
@@ -282,6 +290,10 @@ export async function GET(req: NextRequest) {
         jadwal ? formatJadwal(jadwal.tanggal, jadwal.jam) : "Belum",
         jadwal ? (STATUS_LABEL[jadwal.status]?.label ?? jadwal.status) : "Belum",
         row.pendidikan || "-",
+        row.visaStatus === "multiple" ? "Multiple entry" : row.visaStatus === "single" ? "Single entry" : row.visaStatus === "belum" ? "Belum punya" : "-",
+        row.visaBerlakuSampai ? row.visaBerlakuSampai.toISOString().slice(0, 10) : "-",
+        row.pasporStatus === "sudah" ? "Sudah punya" : row.pasporStatus === "belum" ? "Belum punya" : "-",
+        row.pasporBerlakuSampai ? row.pasporBerlakuSampai.toISOString().slice(0, 10) : "-",
       ];
 
       const excelRow = sheet.addRow(values);

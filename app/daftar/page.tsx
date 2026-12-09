@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import DaftarPage from "@/components/DaftarPage";
 import { RegistrationFieldError } from "@/components/DaftarPage";
@@ -10,13 +11,35 @@ import type {
 } from "@/components/DaftarPage";
 
 function FormDaftar() {
+  const sp = useSearchParams();
+  const ref = (sp.get("ref") ?? "").trim().toUpperCase();
+  const vid = (sp.get("vid") ?? "").trim().toLowerCase();
+  const source = (sp.get("utm_source") ?? "").trim().slice(0, 100);
+  const refValid = /^[A-Z0-9]{1,20}$/.test(ref);
+  const [rek, setRek] = useState<{ name: string; code: string } | null>(null);
+
+  useEffect(() => {
+    if (!refValid) return;
+    let off = false;
+    fetch(`/api/katsm/affiliate?ref=${ref}`)
+      .then((r) => r.json())
+      .then((j) => { if (!off && j.found) setRek({ name: j.name, code: j.code }); })
+      .catch(() => {});
+    return () => { off = true; };
+  }, [ref, refValid]);
+
   async function handleSubmit(
     data: RegistrationPayload,
   ): Promise<RegistrationResult> {
     const res = await fetch("/api/pendaftaran", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
+      body: JSON.stringify({
+        ...data,
+        ...(rek ? { katsmRef: rek.code } : {}),
+        ...(rek && /^[a-f0-9]{1,64}$/.test(vid) ? { katsmVid: vid } : {}),
+        ...(rek && source ? { katsmSource: source } : {}),
+      }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => null);
@@ -45,7 +68,19 @@ function FormDaftar() {
     return { loggedIn: !!login && !login.error };
   }
 
-  return <DaftarPage onSubmit={handleSubmit} />;
+  return (
+    <DaftarPage
+      onSubmit={handleSubmit}
+      rekomendasi={
+        rek ? (
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            <p className="text-xs font-medium uppercase tracking-wide text-emerald-600">Direkomendasikan oleh</p>
+            <p className="mt-0.5 font-semibold">{rek.name} <span className="font-mono text-xs font-normal text-emerald-600">({rek.code})</span></p>
+          </div>
+        ) : null
+      }
+    />
+  );
 }
 
 export default function Daftar() {

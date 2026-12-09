@@ -12,6 +12,17 @@ export const LABEL_JENIS_KELAMIN: Record<string, string> = {
   perempuan: "Perempuan",
 };
 
+/** Visa Korea & paspor pendaftar. */
+export const VISA_STATUS = ["belum", "multiple", "single"] as const;
+export const LABEL_VISA_STATUS: Record<string, string> = {
+  belum: "Belum punya visa",
+  multiple: "Visa multiple entry",
+  single: "Visa single entry",
+};
+export const PASPOR_STATUS = ["belum", "sudah"] as const;
+export const LABEL_PASPOR_STATUS: Record<string, string> = { belum: "Belum punya paspor", sudah: "Sudah punya paspor" };
+const tglOpsional = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid.").optional().or(z.literal("")).default("");
+
 /** Pendidikan terakhir pendaftar. */
 export const PENDIDIKAN_TERAKHIR = ["SD", "SMP", "SMA/SMK", "D3", "S1", "S2", "S3"] as const;
 export type PendidikanTerakhir = (typeof PENDIDIKAN_TERAKHIR)[number];
@@ -54,13 +65,27 @@ export const pendaftaranSchema = z.object({
     .array(z.string())
     .min(1, "Pilih minimal satu tujuan."),
   sumber: z.string().optional().default(""),
+  // Visa & paspor (opsional di API agar klien lama tetap jalan; formulir web mewajibkannya).
+  visaStatus: z.enum(VISA_STATUS).optional().or(z.literal("")).default(""),
+  visaBerlakuSampai: tglOpsional,
+  pasporStatus: z.enum(PASPOR_STATUS).optional().or(z.literal("")).default(""),
+  pasporBerlakuSampai: tglOpsional,
   wilayah: z.enum(["jabodetabek", "luar_jabodetabek", "luar_negeri"], {
     message: "Wilayah domisili wajib dipilih.",
   }),
+  // Atribusi affiliate KAT SM (opsional, dari query string tautan affiliate).
+  katsmRef: z.string().regex(/^[A-Za-z0-9]{1,20}$/).optional(),
+  katsmVid: z.string().regex(/^[a-f0-9]{1,64}$/).optional(),
+  katsmSource: z.string().max(100).optional(),
   password: z
     .string()
     .min(8, "Password minimal 8 karakter.")
     .max(72, "Password maksimal 72 karakter."),
+}).superRefine((v, ctx) => {
+  if ((v.visaStatus === "multiple" || v.visaStatus === "single") && !v.visaBerlakuSampai)
+    ctx.addIssue({ code: "custom", path: ["visaBerlakuSampai"], message: "Masa berlaku visa wajib diisi." });
+  if (v.pasporStatus === "sudah" && !v.pasporBerlakuSampai)
+    ctx.addIssue({ code: "custom", path: ["pasporBerlakuSampai"], message: "Masa berlaku paspor wajib diisi." });
 });
 
 export type PendaftaranInput = z.infer<typeof pendaftaranSchema>;
@@ -83,6 +108,8 @@ export const listQuerySchema = z.object({
   kategori: z.string().optional().default(""),
   // "1" = hanya pendaftar yang sudah submit konfirmasi meeting lanjutan.
   meeting: z.string().optional().default(""),
+  // "belum" = akses belum aktif dan belum ada bukti bayar yang menunggu verifikasi.
+  bayar: z.string().optional().default(""),
   sort: z
     .enum(["id", "nama", "email", "provinsi", "status", "createdAt", "created_at"])
     .transform((val) => (val === "created_at" ? "createdAt" : val))

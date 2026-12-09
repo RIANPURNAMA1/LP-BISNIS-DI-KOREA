@@ -49,6 +49,10 @@ type Pendaftar = {
   wilayah?: string;
   jenisKelamin?: string;
   pendidikan?: string;
+  visaStatus?: string;
+  visaBerlakuSampai?: string | null;
+  pasporStatus?: string;
+  pasporBerlakuSampai?: string | null;
   eventStatus?: string;
   createdAt?: string;
   created_at?: string;
@@ -392,6 +396,24 @@ export default function PendaftaranDetail({ params }: { params: { id: string } }
               <InfoRow
                 label="Pendidikan Terakhir"
                 value={data.pendidikan || <span className="text-gray-400">Belum tercatat (pendaftaran lama)</span>}
+              />
+              <InfoRow
+                label="Visa Korea"
+                value={
+                  data.visaStatus === "belum" ? "Belum punya"
+                    : data.visaStatus === "multiple" || data.visaStatus === "single"
+                      ? `${data.visaStatus === "multiple" ? "Multiple entry" : "Single entry"} · berlaku sampai ${data.visaBerlakuSampai ? new Date(data.visaBerlakuSampai).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "-"}`
+                      : <span className="text-gray-400">Belum tercatat</span>
+                }
+              />
+              <InfoRow
+                label="Paspor"
+                value={
+                  data.pasporStatus === "belum" ? "Belum punya"
+                    : data.pasporStatus === "sudah"
+                      ? `Sudah punya · berlaku sampai ${data.pasporBerlakuSampai ? new Date(data.pasporBerlakuSampai).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "-"}`
+                      : <span className="text-gray-400">Belum tercatat</span>
+                }
               />
               <InfoRow
                 label="WhatsApp"

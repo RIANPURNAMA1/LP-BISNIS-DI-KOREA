@@ -24,6 +24,7 @@ import {
   ChevronRight,
   CalendarDays,
   Clock,
+  CreditCard,
   Users,
   MessagesSquare,
   KeyRound,
@@ -76,6 +77,7 @@ type ApiResp = {
   total: number;
   totalSemua: number;
   totalMeeting: number;
+  totalBelumBayar?: number;
   page: number;
   totalPages: number;
 };
@@ -109,7 +111,7 @@ async function buatPdfAkun(akun: AkunBaru[]) {
   doc.save(`akses-akun-peserta-${new Date().toISOString().slice(0, 10)}.pdf`);
 }
 
-type Tab = "semua" | "meeting" | "waiting" | "jadwal";
+type Tab = "semua" | "meeting" | "waiting" | "belum" | "jadwal";
 
 type WaitingRow = {
   id: number;
@@ -280,6 +282,7 @@ function PendaftaranList() {
   const [total, setTotal] = useState(0);
   const [totalSemua, setTotalSemua] = useState(0);
   const [totalMeeting, setTotalMeeting] = useState(0);
+  const [totalBelumBayar, setTotalBelumBayar] = useState(0);
   const [tab, setTab] = useState<Tab>("semua");
   const [waiting, setWaiting] = useState<WaitingRow[]>([]);
   const [loadingWaiting, setLoadingWaiting] = useState(false);
@@ -356,6 +359,7 @@ function PendaftaranList() {
     // Filter event dari link dashboard tetap dihormati walau tidak ada UI-nya.
     if (urlEvent) params.set("event", urlEvent);
     if (tab === "meeting") params.set("meeting", "1");
+    if (tab === "belum") params.set("bayar", "belum");
 
     fetch(`/api/pendaftaran?${params}`)
       .then((r) => {
@@ -368,6 +372,7 @@ function PendaftaranList() {
         setTotal(json.total);
         setTotalSemua(json.totalSemua ?? json.total);
         setTotalMeeting(json.totalMeeting ?? 0);
+        setTotalBelumBayar(json.totalBelumBayar ?? 0);
         setTotalPages(json.totalPages);
       })
       .catch((e) => setError(e.message))
@@ -566,6 +571,7 @@ function PendaftaranList() {
       if (kategoriFilter) params.set("kategori", kategoriFilter);
       if (urlEvent) params.set("event", urlEvent);
       if (tab === "meeting") params.set("meeting", "1");
+      if (tab === "belum") params.set("bayar", "belum");
 
       const res = await fetch(`/api/pendaftaran?${params}`);
       if (!res.ok) throw new Error("Gagal mengambil data");
@@ -611,6 +617,7 @@ function PendaftaranList() {
       if (kategoriFilter) params.set("kategori", kategoriFilter);
       if (urlEvent) params.set("event", urlEvent);
       if (tab === "meeting") params.set("meeting", "1");
+      if (tab === "belum") params.set("bayar", "belum");
 
       const res = await fetch(`/api/pendaftaran/export?${params}`);
       if (!res.ok) throw new Error("Gagal membuat file Excel");
@@ -781,6 +788,27 @@ function PendaftaranList() {
             }`}
           >
             {waiting.length}
+          </span>
+        </button>
+        <button
+          onClick={() => {
+            setTab("belum");
+            setPage(1);
+          }}
+          className={`flex shrink-0 items-center gap-2 rounded-t-xl px-3.5 py-2 text-sm transition-colors ${
+            tab === "belum"
+              ? "bg-white font-semibold text-[#0052A4] shadow-sm"
+              : "bg-white/60 font-medium text-slate-500 hover:bg-white"
+          }`}
+        >
+          <CreditCard className="h-4 w-4" />
+          Belum bayar
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${
+              totalBelumBayar > 0 ? "bg-rose-500" : "bg-slate-400"
+            }`}
+          >
+            {totalBelumBayar}
           </span>
         </button>
         {(tab === "meeting" || tab === "jadwal") && (

@@ -14,6 +14,12 @@ model Pendaftaran {
   jenisKelamin String  @default("") @map("jenis_kelamin") @db.VarChar(20)
   // SD | SMP | SMA/SMK | D3 | S1 | S2 | S3 (kosong untuk data lama)
   pendidikan String    @default("") @db.VarChar(30)
+  // Visa Korea: belum | multiple | single (kosong untuk data lama). Masa berlaku diisi bila sudah punya visa.
+  visaStatus         String    @default("") @map("visa_status") @db.VarChar(20)
+  visaBerlakuSampai  DateTime? @map("visa_berlaku_sampai") @db.Date
+  // Paspor: belum | sudah (kosong untuk data lama). Masa berlaku diisi bila sudah punya paspor.
+  pasporStatus        String    @default("") @map("paspor_status") @db.VarChar(20)
+  pasporBerlakuSampai DateTime? @map("paspor_berlaku_sampai") @db.Date
   whatsapp   String   @db.VarChar(30)
   email      String   @db.VarChar(255)
   provinsi   String   @db.VarChar(100)
@@ -64,6 +70,10 @@ model Pendaftaran {
   ijazahS1        Boolean   @default(false) @map("ijazah_s1")
   // Foto profil unggahan peserta (/api/foto-profil/<file>). null = pakai inisial.
   fotoProfil      String?   @map("foto_profil") @db.VarChar(255)
+  // Atribusi affiliate KAT SM (dari tautan ?ref=&vid=&utm_source=).
+  katsmRef        String?   @map("katsm_ref") @db.VarChar(20)
+  katsmVid        String?   @map("katsm_vid") @db.VarChar(64)
+  katsmSource     String?   @map("katsm_source") @db.VarChar(100)
   jadwal      JadwalSesi[]
   waitinglist Waitinglist?
   pembayaran  PembayaranKonsultasi[]
@@ -72,6 +82,7 @@ model Pendaftaran {
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
+  @@index([katsmRef])
   @@map("pendaftaran")
 }
 

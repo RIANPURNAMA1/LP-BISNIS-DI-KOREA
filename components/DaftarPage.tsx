@@ -37,6 +37,13 @@ export type RegistrationPayload = {
   pendapatan: string;
   tujuan: string[];
   sumber: string;
+  visaStatus: "belum" | "multiple" | "single";
+  visaBerlakuSampai: string;
+  pasporStatus: "belum" | "sudah";
+  pasporBerlakuSampai: string;
+  katsmRef?: string;
+  katsmVid?: string;
+  katsmSource?: string;
   /** jabodetabek | luar_jabodetabek | luar_negeri — menentukan grup WhatsApp. */
   wilayah: "jabodetabek" | "luar_jabodetabek" | "luar_negeri";
 };
@@ -76,6 +83,10 @@ type FormState = {
   tujuanLainOn: boolean;
   tujuanLain: string;
   sumber: string;
+  visaStatus: "" | "belum" | "multiple" | "single";
+  visaBerlakuSampai: string;
+  pasporStatus: "" | "belum" | "sudah";
+  pasporBerlakuSampai: string;
   setuju: boolean;
 };
 
@@ -106,6 +117,10 @@ const initialForm: FormState = {
   tujuanLainOn: false,
   tujuanLain: "",
   sumber: "",
+  visaStatus: "",
+  visaBerlakuSampai: "",
+  pasporStatus: "",
+  pasporBerlakuSampai: "",
   setuju: false,
 };
 
@@ -560,7 +575,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function DaftarPage({
   onSubmit,
   homeHref = "/",
+  rekomendasi,
 }: {
+  /** Kotak "direkomendasikan oleh" (affiliate), tampil di tahap 1. */
+  rekomendasi?: ReactNode;
   /** Kirim data ke backend. Jika tidak diisi, data hanya ditampilkan di console. */
   onSubmit?: (
     data: RegistrationPayload,
@@ -812,6 +830,12 @@ export default function DaftarPage({
       if (form.tujuanLainOn && !lain) e.tujuanLain = "Tuliskan tujuan Anda.";
       else if (form.tujuan.length === 0 && !lain)
         e.tujuan = "Pilih minimal satu tujuan.";
+      if (!form.visaStatus) e.visaStatus = "Pilih status visa Korea Anda.";
+      else if (form.visaStatus !== "belum" && !form.visaBerlakuSampai)
+        e.visaBerlakuSampai = "Isi masa berlaku visa.";
+      if (!form.pasporStatus) e.pasporStatus = "Pilih status paspor Anda.";
+      else if (form.pasporStatus === "sudah" && !form.pasporBerlakuSampai)
+        e.pasporBerlakuSampai = "Isi masa berlaku paspor.";
       if (!form.setuju)
         e.setuju = "Anda perlu menyetujui penggunaan data untuk melanjutkan.";
     }
@@ -879,6 +903,10 @@ export default function DaftarPage({
       tujuan: tujuanLain ? [...form.tujuan, tujuanLain] : form.tujuan,
       sumber:
         form.sumber === STATUS_LAIN ? form.sumberLain.trim() : form.sumber,
+      visaStatus: form.visaStatus as "belum" | "multiple" | "single",
+      visaBerlakuSampai: form.visaStatus === "belum" ? "" : form.visaBerlakuSampai,
+      pasporStatus: form.pasporStatus as "belum" | "sudah",
+      pasporBerlakuSampai: form.pasporStatus === "sudah" ? form.pasporBerlakuSampai : "",
       wilayah: isLuar
         ? "luar_negeri"
         : JABODETABEK_KABUPATEN_IDS.has(form.kabupatenId)
@@ -1064,6 +1092,7 @@ export default function DaftarPage({
                 {/* ---------- Tahap 1 ---------- */}
                 {step === 0 && (
                   <div className="mt-6 space-y-5">
+                    {rekomendasi}
                     <Field
                       id="nama"
                       label="Nama lengkap"
@@ -1619,6 +1648,97 @@ export default function DaftarPage({
                           className="mt-1.5 text-xs font-medium text-red-600"
                         >
                           {errors.tujuan}
+                        </p>
+                      )}
+                    </fieldset>
+
+                    <fieldset>
+                      <legend className="mb-2 text-sm font-medium text-gray-900">
+                        Apakah Anda sudah memiliki visa Korea?
+                        <span className="ml-0.5 text-red-600">*</span>
+                      </legend>
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        {([
+                          ["belum", "Belum punya"],
+                          ["multiple", "Multiple entry"],
+                          ["single", "Single entry"],
+                        ] as const).map(([v, l]) => (
+                          <Choice
+                            key={v}
+                            type="radio"
+                            name="visaStatus"
+                            label={l}
+                            checked={form.visaStatus === v}
+                            onChange={() => set("visaStatus", v)}
+                          />
+                        ))}
+                      </div>
+                      {form.visaStatus && form.visaStatus !== "belum" && (
+                        <div className="mt-3">
+                          <Field
+                            id="visaBerlakuSampai"
+                            label="Masa berlaku visa sampai kapan?"
+                            required
+                            error={errors.visaBerlakuSampai}
+                          >
+                            <input
+                              id="visaBerlakuSampai"
+                              type="date"
+                              value={form.visaBerlakuSampai}
+                              onChange={(e) => set("visaBerlakuSampai", e.target.value)}
+                              className={cls(errors.visaBerlakuSampai)}
+                            />
+                          </Field>
+                        </div>
+                      )}
+                      {errors.visaStatus && (
+                        <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+                          {errors.visaStatus}
+                        </p>
+                      )}
+                    </fieldset>
+
+                    <fieldset>
+                      <legend className="mb-2 text-sm font-medium text-gray-900">
+                        Apakah Anda sudah memiliki paspor?
+                        <span className="ml-0.5 text-red-600">*</span>
+                      </legend>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {([
+                          ["belum", "Belum"],
+                          ["sudah", "Sudah"],
+                        ] as const).map(([v, l]) => (
+                          <Choice
+                            key={v}
+                            type="radio"
+                            name="pasporStatus"
+                            label={l}
+                            checked={form.pasporStatus === v}
+                            onChange={() => set("pasporStatus", v)}
+                          />
+                        ))}
+                      </div>
+                      {form.pasporStatus === "sudah" && (
+                        <div className="mt-3">
+                          <Field
+                            id="pasporBerlakuSampai"
+                            label="Masa berlaku paspor sampai kapan?"
+                            required
+                            error={errors.pasporBerlakuSampai}
+                          >
+                            <input
+                              id="pasporBerlakuSampai"
+                              type="date"
+                              value={form.pasporBerlakuSampai}
+                              onChange={(e) => set("pasporBerlakuSampai", e.target.value)}
+                              className={cls(errors.pasporBerlakuSampai)}
+                            />
+                          </Field>
+                        </div>
+                      )}
+                      {errors.pasporStatus && (
+                        <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+                          {errors.pasporStatus}
                         </p>
                       )}
                     </fieldset>
