@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
       );
     if (p.batasBayarAt && new Date() > p.batasBayarAt)
       return fail(
-        "Batas waktu 24 jam untuk aktivasi sudah habis. Silakan hubungi admin.",
+        "Batas waktu 24 jam untuk aktivasi sudah habis. Klik Aktivasi Ulang untuk membuka kembali form pembayaran.",
         403
       );
 

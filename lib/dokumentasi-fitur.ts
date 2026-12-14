@@ -38,7 +38,7 @@ export const FITUR_DOKUMENTASI: FiturDoc[] = [
   // Data Pendaftar
   { id: "daftar-tabel", menu: "Data Pendaftar", fitur: "Daftar & pencarian pendaftar", penjelasan: "Tabel seluruh pendaftar. Cari berdasarkan nama/email/WhatsApp dan saring berdasarkan status.", diperbarui: "2026-11-20" },
   { id: "daftar-detail", menu: "Data Pendaftar", fitur: "Detail pendaftar", penjelasan: "Klik satu pendaftar untuk melihat data lengkap: profil, domisili, pendidikan terakhir, tujuan, dan status akun.", diperbarui: "2026-12-04", riwayat: [{ tanggal: "2026-12-04", catatan: "Menambahkan kolom Pendidikan terakhir." }] },
-  { id: "daftar-status-join", menu: "Data Pendaftar", fitur: "Status Join Program", penjelasan: "Tandai apakah pendaftar belum ikut atau sudah join bisnis. Opsi status dapat dikelola (tambah/ubah label dan warna).", diperbarui: "2026-12-01" },
+  { id: "daftar-status-join", menu: "Data Pendaftar", fitur: "Status Peserta", penjelasan: "Tandai apakah pendaftar belum ikut atau sudah join bisnis. Opsi status dapat dikelola (tambah/ubah label dan warna).", diperbarui: "2026-12-01" },
   { id: "daftar-export", menu: "Data Pendaftar", fitur: "Ekspor data", penjelasan: "Unduh data pendaftar ke file untuk dianalisis di spreadsheet.", diperbarui: "2026-12-04" },
 
   // Pembayaran

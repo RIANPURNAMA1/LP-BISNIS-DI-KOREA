@@ -68,7 +68,7 @@ export function templateHabisBawaan() {
     "Batas waktu 24 jam untuk pembayaran sudah habis dan kami belum menerima bukti transfer Anda.",
     "Nominal aktivasi Anda: *{nominal}*",
     "",
-    "Segera selesaikan pembayaran agar akun aktif dan Anda bisa menikmati seluruh isi ruang member. Karena form pembayaran sudah tertutup, silakan balas pesan ini atau hubungi admin untuk dibukakan kembali.",
+    "Segera selesaikan pembayaran agar akun aktif dan Anda bisa menikmati seluruh isi ruang member. Masuk ke halaman peserta lalu klik tombol *Aktivasi Ulang* untuk membuka kembali form pembayaran dengan waktu 24 jam yang baru.",
   ].join("\n");
 }
 

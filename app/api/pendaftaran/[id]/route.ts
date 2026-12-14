@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import { parseTujuan } from "@/lib/validations";
 import { getStatusJoin } from "@/lib/statusJoin";
 import { pilihJadwal } from "@/lib/jadwal-format";
+import { hitungStatusPeserta } from "@/lib/status-peserta";
 
 async function unauthorized() {
   return NextResponse.json(
@@ -47,12 +48,23 @@ export async function GET(
       select: { id: true, tanggal: true, jam: true, status: true, catatan: true },
     });
 
+    const jadwal = pilihJadwal(jadwalSesi);
+    const waiting = await prisma.waitinglist.findUnique({
+      where: { pendaftaranId: id },
+      select: { status: true },
+    });
+
     return NextResponse.json({
       success: true,
       data: {
         ...data,
         tujuan: parseTujuan(data.tujuan),
-        jadwal: pilihJadwal(jadwalSesi),
+        jadwal,
+        statusPeserta: hitungStatusPeserta({
+          aksesAktifAt: data.aksesAktifAt,
+          jadwalStatus: jadwal?.status,
+          waitingStatus: waiting?.status,
+        }),
       },
     });
   } catch (error) {

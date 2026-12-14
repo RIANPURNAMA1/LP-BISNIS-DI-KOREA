@@ -439,7 +439,7 @@ export async function notifyBatasBayarHabis(p: { nama: string; email: string; no
     judul: "Aktivasi Akun Belum Dibayar",
     pesan: `Batas 24 jam untuk membayar aktivasi akun Anda telah berakhir dan bukti transfer belum kami terima.${
       p.nominal ? `\n\nNominal aktivasi Anda: ${formatRupiah(p.nominal)}.` : ""
-    }\n\nSegera selesaikan pembayaran agar akun aktif dan Anda bisa menikmati seluruh isi ruang member. Karena form pembayaran sudah tertutup, silakan hubungi admin untuk dibukakan kembali.`,
+    }\n\nSegera selesaikan pembayaran agar akun aktif dan Anda bisa menikmati seluruh isi ruang member. Masuk ke halaman peserta lalu klik tombol "Aktivasi Ulang" untuk membuka kembali form pembayaran dengan waktu 24 jam yang baru.`,
     ctaLabel: "Masuk ke halaman peserta",
     ctaHref: "/login",
     label: "batas bayar habis",

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import EventSelect from "@/components/EventSelect";
+import { STATUS_PESERTA, type StatusPesertaKey } from "@/lib/status-peserta";
 import ResetPassword from "@/components/ResetPassword";
 import AksesPeserta from "@/components/AksesPeserta";
 import { formatJadwal, STATUS_LABEL } from "@/lib/jadwal-format";
@@ -54,6 +54,7 @@ type Pendaftar = {
   pasporStatus?: string;
   pasporBerlakuSampai?: string | null;
   eventStatus?: string;
+  statusPeserta?: StatusPesertaKey;
   createdAt?: string;
   created_at?: string;
   updatedAt?: string;
@@ -195,7 +196,6 @@ export default function PendaftaranDetail({ params }: { params: { id: string } }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const [savingEvent, setSavingEvent] = useState(false);
 
   useEffect(() => {
     fetch(`/api/pendaftaran/${params.id}`)
@@ -207,26 +207,6 @@ export default function PendaftaranDetail({ params }: { params: { id: string } }
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [params.id]);
-
-  async function changeEvent(next: string) {
-    if (!data) return;
-    const prev = data.eventStatus ?? "";
-    setData({ ...data, eventStatus: next });
-    setSavingEvent(true);
-    try {
-      const res = await fetch(`/api/pendaftaran/${data.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventStatus: next }),
-      });
-      if (!res.ok) throw new Error();
-    } catch {
-      setData((d) => (d ? { ...d, eventStatus: prev } : d));
-      alert("Gagal menyimpan status event. Coba lagi.");
-    } finally {
-      setSavingEvent(false);
-    }
-  }
 
   async function handleDelete() {
     if (!data || !confirm(`Yakin hapus pendaftaran "${data.nama}"?`)) return;
@@ -603,13 +583,18 @@ export default function PendaftaranDetail({ params }: { params: { id: string } }
             </dl>
           </SectionCard>
 
-          <SectionCard icon={CalendarCheck} title="Status Join Program">
+          <SectionCard icon={CalendarCheck} title="Status Peserta">
             <div className="py-4">
-              <EventSelect
-                value={data.eventStatus ?? ""}
-                onChange={changeEvent}
-                busy={savingEvent}
-              />
+              <span
+                className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${
+                  STATUS_PESERTA[data.statusPeserta ?? "leads"].tone
+                }`}
+              >
+                {STATUS_PESERTA[data.statusPeserta ?? "leads"].label}
+              </span>
+              <p className="mt-2 text-xs text-slate-500">
+                Otomatis: Leads → Join Program (udah bayar) → Waiting List BP / Jadwal BP.
+              </p>
             </div>
           </SectionCard>
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eventLabel } from "@/lib/event";
+import { hitungStatusPeserta, statusPesertaLabel } from "@/lib/status-peserta";
 import { getStatusJoin, statusWhere } from "@/lib/statusJoin";
 import ExcelJS from "exceljs";
 import { requireAdmin } from "@/lib/guard";
@@ -39,7 +39,7 @@ const COLUMNS: Column[] = [
   { header: "Sumber Informasi", width: 20 },
   { header: "Tanggal Daftar", width: 20, align: "center" },
   { header: "Wilayah Grup", width: 20, align: "center" },
-  { header: "Status Join Program", width: 20, align: "center" },
+  { header: "Status Peserta", width: 20, align: "center" },
   { header: "Video Selesai", width: 20, align: "center" },
   { header: "Konsultasi Lanjutan", width: 20, align: "center" },
   { header: "Posisi Konsultasi", width: 42 },
@@ -123,6 +123,8 @@ export async function GET(req: NextRequest) {
       ...(req.nextUrl.searchParams.get("bayar") === "belum"
         ? { aksesAktifAt: null, pembayaran: { none: { status: "menunggu" } } }
         : {}),
+      // Join program: sudah bayar (akses sudah aktif).
+      ...(req.nextUrl.searchParams.get("bayar") === "sudah" ? { aksesAktifAt: { not: null } } : {}),
     };
 
     const data = await prisma.pendaftaran.findMany({
@@ -150,6 +152,11 @@ export async function GET(req: NextRequest) {
       list.push(j);
       jadwalMap.set(j.pendaftaranId, list);
     }
+    const waitingRows = await prisma.waitinglist.findMany({
+      where: { pendaftaranId: { in: data.map((r) => r.id) } },
+      select: { pendaftaranId: true, status: true },
+    });
+    const waitingMap = new Map(waitingRows.map((w) => [w.pendaftaranId, w.status]));
 
     const workbook = new ExcelJS.Workbook();
     workbook.creator = PROJECT_NAME;
@@ -281,7 +288,13 @@ export async function GET(req: NextRequest) {
         row.sumber ?? "",
         row.createdAt,
         WILAYAH_LABEL[row.wilayah] ?? "",
-        eventLabel(row.eventStatus, statusList),
+        statusPesertaLabel(
+          hitungStatusPeserta({
+            aksesAktifAt: row.aksesAktifAt,
+            jadwalStatus: jadwal?.status,
+            waitingStatus: waitingMap.get(row.id),
+          }),
+        ),
         progresText(row.videoSelesaiAt),
         row.posisiKonsultasi ? progresText(row.konsultasiAt) : "Belum",
         row.posisiKonsultasi

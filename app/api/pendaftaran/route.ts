@@ -7,7 +7,9 @@ import { posisiWhere } from "@/lib/posisi";
 import { notifyPendaftaranBaru, notifyPesertaWa } from "@/lib/wa-notif";
 import { notifyPesertaTerdaftar } from "@/lib/email";
 import { pilihJadwal } from "@/lib/jadwal-format";
+import { hitungStatusPeserta } from "@/lib/status-peserta";
 import { batasBayarDari, generateKodeBayar } from "@/lib/pembayaran";
+import { diLatar, kirimPendaftaranKeKatsm } from "@/lib/katsm-webhook";
 import {
   pendaftaranSchema,
   listQuerySchema,
@@ -97,6 +99,9 @@ export async function POST(req: NextRequest) {
       batasBayarAt: pendaftaran.batasBayarAt,
     });
 
+    // Pendaftar lewat link affiliate KAT SM → buat lead/order di KAT SM (di latar belakang).
+    if (pendaftaran.katsmRef) diLatar(kirimPendaftaranKeKatsm(pendaftaran.id));
+
     return NextResponse.json(
       { success: true, id: pendaftaran.id },
       { status: 201 }
@@ -154,10 +159,21 @@ export async function GET(req: NextRequest) {
       aksesAktifAt: null,
       pembayaran: { none: { status: "menunggu" } },
     };
+    // Join program: sudah bayar (akses sudah diaktifkan).
+    const sudahBayarWhere = {
+      ...baseWhere,
+      aksesAktifAt: { not: null },
+    };
     const where =
-      query.bayar === "belum" ? belumBayarWhere : query.meeting === "1" ? meetingWhere : baseWhere;
+      query.bayar === "belum"
+        ? belumBayarWhere
+        : query.bayar === "sudah"
+          ? sudahBayarWhere
+          : query.meeting === "1"
+            ? meetingWhere
+            : baseWhere;
 
-    const [rows, totalSemua, totalMeeting, totalBelumBayar] = await Promise.all([
+    const [rows, totalSemua, totalMeeting, totalBelumBayar, totalSudahBayar] = await Promise.all([
       prisma.pendaftaran.findMany({
         omit: { password: true },
         where,
@@ -168,9 +184,16 @@ export async function GET(req: NextRequest) {
       prisma.pendaftaran.count({ where: baseWhere }),
       prisma.pendaftaran.count({ where: meetingWhere }),
       prisma.pendaftaran.count({ where: belumBayarWhere }),
+      prisma.pendaftaran.count({ where: sudahBayarWhere }),
     ]);
     const total =
-      query.bayar === "belum" ? totalBelumBayar : query.meeting === "1" ? totalMeeting : totalSemua;
+      query.bayar === "belum"
+        ? totalBelumBayar
+        : query.bayar === "sudah"
+          ? totalSudahBayar
+          : query.meeting === "1"
+            ? totalMeeting
+            : totalSemua;
 
     // Ambil jadwal milik baris yang tampil untuk ditampilkan di kolom admin.
     const jadwalRows = await prisma.jadwalSesi.findMany({
@@ -191,19 +214,34 @@ export async function GET(req: NextRequest) {
       list.push(j);
       jadwalMap.set(j.pendaftaranId, list);
     }
+    // Status waitinglist untuk menghitung Status Peserta otomatis.
+    const waitingRows = await prisma.waitinglist.findMany({
+      where: { pendaftaranId: { in: rows.map((r) => r.id) } },
+      select: { pendaftaranId: true, status: true },
+    });
+    const waitingMap = new Map(waitingRows.map((w) => [w.pendaftaranId, w.status]));
 
     return NextResponse.json({
       success: true,
-      data: rows.map((d) => ({
-        ...d,
-        tujuan: parseTujuan(d.tujuan),
+      data: rows.map((d) => {
         // Jadwal aktif lebih diprioritaskan daripada jadwal lama yang dibatalkan.
-        jadwal: pilihJadwal(jadwalMap.get(d.id) ?? []),
-      })),
+        const jadwal = pilihJadwal(jadwalMap.get(d.id) ?? []);
+        return {
+          ...d,
+          tujuan: parseTujuan(d.tujuan),
+          jadwal,
+          statusPeserta: hitungStatusPeserta({
+            aksesAktifAt: d.aksesAktifAt,
+            jadwalStatus: jadwal?.status,
+            waitingStatus: waitingMap.get(d.id),
+          }),
+        };
+      }),
       total,
       totalSemua,
       totalMeeting,
       totalBelumBayar,
+      totalSudahBayar,
       page: query.page,
       totalPages: Math.ceil(total / query.limit),
     });

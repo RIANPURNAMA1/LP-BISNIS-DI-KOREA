@@ -88,7 +88,7 @@ export default function KelolaStatusJoin({ onClose }: { onClose: () => void }) {
       >
         <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Kelola Status Join Program</h2>
+            <h2 className="text-base font-bold text-slate-900">Kelola Status Peserta</h2>
             <p className="mt-0.5 text-xs text-slate-500">
               Tambah, ubah, urutkan, atau hapus pilihan status. Status bawaan sistem tidak bisa dihapus.
             </p>

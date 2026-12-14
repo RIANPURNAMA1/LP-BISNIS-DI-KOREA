@@ -1,6 +1,7 @@
 import prisma from "@/lib/db";
 import { notifyPembayaranDikonfirmasi, notifyPembayaranDitolak } from "@/lib/email";
 import { notifyPesertaWaLunas } from "@/lib/wa-notif";
+import { diLatar, kirimPembatalanKeKatsm, kirimPembayaranKeKatsm } from "@/lib/katsm-webhook";
 
 /**
  * Satu jalur verifikasi bukti pembayaran, dipakai admin (manual) dan AI (otomatis).
@@ -47,6 +48,10 @@ export async function verifikasiPembayaran(p: {
   });
 
   const berubah = statusSebelumnya !== status;
+  // Sinkron ke KAT SM: lunas → komisi affiliate masuk saldo iklan; konfirmasi dibatalkan → komisi dibalik.
+  if (berubah && status === "dikonfirmasi") diLatar(kirimPembayaranKeKatsm(id));
+  if (berubah && statusSebelumnya === "dikonfirmasi" && status === "ditolak")
+    diLatar(kirimPembatalanKeKatsm(pembayaran.pendaftaranId, catatan));
   let emailTerkirim: boolean | null = null;
   if (berubah && status === "dikonfirmasi") {
     emailTerkirim = await notifyPembayaranDikonfirmasi({

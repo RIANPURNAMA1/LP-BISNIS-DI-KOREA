@@ -27,7 +27,7 @@ difokuskan, dan setelah aksi verifikasi).
 **Filter:** pencarian (nama/email/WA), kategori A–D, status event (dari tautan dashboard).
 
 **Kolom utama:** nama, WhatsApp, email, wilayah, domisili, pekerjaan, **Akses** (Aktif/Terkunci),
-**Status Join Program** (bisa diubah langsung), ide bisnis, income, tujuan, sumber, tanggal daftar,
+**Status Peserta** (bisa diubah langsung), ide bisnis, income, tujuan, sumber, tanggal daftar,
 posisi & jadwal konsultasi.
 
 **Aksi per baris:** Aktifkan/Cabut akses · Detail · Hapus.

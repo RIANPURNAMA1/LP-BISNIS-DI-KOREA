@@ -69,17 +69,8 @@ function FormDaftar() {
   }
 
   return (
-    <DaftarPage
-      onSubmit={handleSubmit}
-      rekomendasi={
-        rek ? (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            <p className="text-xs font-medium uppercase tracking-wide text-emerald-600">Direkomendasikan oleh</p>
-            <p className="mt-0.5 font-semibold">{rek.name} <span className="font-mono text-xs font-normal text-emerald-600">({rek.code})</span></p>
-          </div>
-        ) : null
-      }
-    />
+    // Nama affiliate tidak ditampilkan ke calon peserta; kode ref tetap dikirim untuk atribusi komisi.
+    <DaftarPage onSubmit={handleSubmit} />
   );
 }
 

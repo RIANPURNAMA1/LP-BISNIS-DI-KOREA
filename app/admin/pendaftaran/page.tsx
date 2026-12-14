@@ -1,10 +1,7 @@
 "use client";
 
 import { formatJadwal, STATUS_LABEL } from "@/lib/jadwal-format";
-import { eventLabel } from "@/lib/event";
-import EventSelect from "@/components/EventSelect";
-import KelolaStatusJoin from "@/components/KelolaStatusJoin";
-import { useStatusJoin } from "@/hooks/useStatusJoin";
+import { STATUS_PESERTA, statusPesertaLabel, type StatusPesertaKey } from "@/lib/status-peserta";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import LihatJadwal from "./LihatJadwal";
 import { formatPosisi, POSISI_OPSI, posisiLabel } from "@/lib/posisi";
@@ -31,6 +28,7 @@ import {
   FileText,
   ShieldCheck,
   ShieldOff,
+  BadgeCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -65,6 +63,7 @@ type PendaftarRow = {
   posisiKonsultasi?: string | null;
   ijazahS1?: boolean;
   aksesAktifAt?: string | null;
+  statusPeserta?: StatusPesertaKey;
   aksesVia?: string | null;
   jadwal?: JadwalRow | null;
   createdAt?: string;
@@ -78,6 +77,7 @@ type ApiResp = {
   totalSemua: number;
   totalMeeting: number;
   totalBelumBayar?: number;
+  totalSudahBayar?: number;
   page: number;
   totalPages: number;
 };
@@ -111,7 +111,7 @@ async function buatPdfAkun(akun: AkunBaru[]) {
   doc.save(`akses-akun-peserta-${new Date().toISOString().slice(0, 10)}.pdf`);
 }
 
-type Tab = "semua" | "meeting" | "waiting" | "belum" | "jadwal";
+type Tab = "semua" | "meeting" | "waiting" | "belum" | "join" | "jadwal";
 
 type WaitingRow = {
   id: number;
@@ -233,7 +233,7 @@ const COLUMNS: { key: string; label: string; width: number; get: (r: PendaftarRo
   },
   { key: "status", label: "Pekerjaan", width: 130, get: (r) => r.status ?? "" },
   { key: "akses", label: "Akses", width: 130, get: (r) => (r.aksesAktifAt ? "Aktif" : "Terkunci") },
-  { key: "event", label: "Status Join Program", width: 170, get: (r) => eventLabel(r.eventStatus) },
+  { key: "event", label: "Status Peserta", width: 170, get: (r) => statusPesertaLabel(r.statusPeserta) },
   { key: "ide", label: "Ide Bisnis", width: 220, get: (r) => r.ide ?? "" },
   { key: "pendapatan", label: "Personal Income", width: 150, get: (r) => r.pendapatan ?? "" },
   {
@@ -272,8 +272,6 @@ function PendaftaranList() {
   const router = useRouter();
   const urlQuery = searchParams.get("q") ?? "";
   const urlEvent = searchParams.get("event") ?? "";
-  const { label: statusLabel } = useStatusJoin();
-  const [kelolaStatus, setKelolaStatus] = useState(false);
   // Kategori jadi satu-satunya sumber kebenaran lewat URL, supaya pilihan select
   // tidak bisa beda dengan filter yang benar-benar dikirim ke API.
   const kodeKategori = (searchParams.get("kategori") ?? "").trim().toUpperCase();
@@ -283,6 +281,7 @@ function PendaftaranList() {
   const [totalSemua, setTotalSemua] = useState(0);
   const [totalMeeting, setTotalMeeting] = useState(0);
   const [totalBelumBayar, setTotalBelumBayar] = useState(0);
+  const [totalSudahBayar, setTotalSudahBayar] = useState(0);
   const [tab, setTab] = useState<Tab>("semua");
   const [waiting, setWaiting] = useState<WaitingRow[]>([]);
   const [loadingWaiting, setLoadingWaiting] = useState(false);
@@ -360,6 +359,7 @@ function PendaftaranList() {
     if (urlEvent) params.set("event", urlEvent);
     if (tab === "meeting") params.set("meeting", "1");
     if (tab === "belum") params.set("bayar", "belum");
+    if (tab === "join") params.set("bayar", "sudah");
 
     fetch(`/api/pendaftaran?${params}`)
       .then((r) => {
@@ -373,6 +373,7 @@ function PendaftaranList() {
         setTotalSemua(json.totalSemua ?? json.total);
         setTotalMeeting(json.totalMeeting ?? 0);
         setTotalBelumBayar(json.totalBelumBayar ?? 0);
+        setTotalSudahBayar(json.totalSudahBayar ?? 0);
         setTotalPages(json.totalPages);
       })
       .catch((e) => setError(e.message))
@@ -444,22 +445,6 @@ function PendaftaranList() {
     setSearch(searchInput.trim());
   }
 
-  async function changeEvent(id: number, next: string) {
-    const prev = data.find((r) => r.id === id)?.eventStatus ?? "";
-    setData((list) => list.map((r) => (r.id === id ? { ...r, eventStatus: next } : r)));
-    try {
-      const res = await fetch(`/api/pendaftaran/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventStatus: next }),
-      });
-      if (!res.ok) throw new Error();
-    } catch {
-      setData((list) => list.map((r) => (r.id === id ? { ...r, eventStatus: prev } : r)));
-      alert("Gagal menyimpan status event. Coba lagi.");
-    }
-  }
-
   function handleDelete(id: number, nama: string) {
     setKonfirmHapus({ id, nama });
   }
@@ -499,7 +484,7 @@ function PendaftaranList() {
       "Cerita Bisnis",
       "Sumber Informasi",
       "Tanggal Daftar",
-      "Status Join Program",
+      "Status Peserta",
       "Video Selesai",
       "Konsultasi Lanjutan",
       "Posisi Konsultasi",
@@ -540,7 +525,7 @@ function PendaftaranList() {
         r.cerita,
         r.sumber,
         tanggalText,
-        statusLabel(r.eventStatus),
+        statusPesertaLabel(r.statusPeserta),
         formatWaktu(r.videoSelesaiAt) || "Belum",
         formatMeeting(r),
         formatPosisi(r.posisiKonsultasi) || "Belum",
@@ -572,6 +557,7 @@ function PendaftaranList() {
       if (urlEvent) params.set("event", urlEvent);
       if (tab === "meeting") params.set("meeting", "1");
       if (tab === "belum") params.set("bayar", "belum");
+      if (tab === "join") params.set("bayar", "sudah");
 
       const res = await fetch(`/api/pendaftaran?${params}`);
       if (!res.ok) throw new Error("Gagal mengambil data");
@@ -618,6 +604,7 @@ function PendaftaranList() {
       if (urlEvent) params.set("event", urlEvent);
       if (tab === "meeting") params.set("meeting", "1");
       if (tab === "belum") params.set("bayar", "belum");
+      if (tab === "join") params.set("bayar", "sudah");
 
       const res = await fetch(`/api/pendaftaran/export?${params}`);
       if (!res.ok) throw new Error("Gagal membuat file Excel");
@@ -728,7 +715,6 @@ function PendaftaranList() {
 
   return (
     <div className="flex h-[calc(100vh-6.5rem)] min-h-[520px] flex-col gap-4">
-      {kelolaStatus && <KelolaStatusJoin onClose={() => setKelolaStatus(false)} />}
       {/* Tab */}
       <div className="flex shrink-0 items-center gap-2 overflow-x-auto px-1 pb-1">
         <button
@@ -809,6 +795,27 @@ function PendaftaranList() {
             }`}
           >
             {totalBelumBayar}
+          </span>
+        </button>
+        <button
+          onClick={() => {
+            setTab("join");
+            setPage(1);
+          }}
+          className={`flex shrink-0 items-center gap-2 rounded-t-xl px-3.5 py-2 text-sm transition-colors ${
+            tab === "join"
+              ? "bg-white font-semibold text-[#0052A4] shadow-sm"
+              : "bg-white/60 font-medium text-slate-500 hover:bg-white"
+          }`}
+        >
+          <BadgeCheck className="h-4 w-4" />
+          Join Program
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${
+              totalSudahBayar > 0 ? "bg-emerald-600" : "bg-slate-400"
+            }`}
+          >
+            {totalSudahBayar}
           </span>
         </button>
         {(tab === "meeting" || tab === "jadwal") && (
@@ -950,12 +957,6 @@ function PendaftaranList() {
                 <KeyRound className="h-4 w-4" />
               )}
               {generating ? "Membuat akun..." : "Generate Akun"}
-            </button>
-            <button
-              onClick={() => setKelolaStatus(true)}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
-            >
-              Kelola Status
             </button>
             <button
               onClick={handleExportCsv}
@@ -1202,10 +1203,13 @@ function PendaftaranList() {
                           );
                         } else if (c.key === "event") {
                           content = (
-                            <EventSelect
-                              value={r.eventStatus ?? ""}
-                              onChange={(v) => changeEvent(r.id, v)}
-                            />
+                            <span
+                              className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                STATUS_PESERTA[r.statusPeserta ?? "leads"].tone
+                              }`}
+                            >
+                              {text}
+                            </span>
                           );
                         } else if (c.key === "status" && text) {
                           content = (

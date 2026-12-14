@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, Clock } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertCircle, Clock, Loader2, RotateCcw } from "lucide-react";
 import { formatRupiah, nominalBayar } from "@/lib/pembayaran-konstanta";
 
 /**
@@ -41,16 +42,7 @@ export default function BatasBayarInfo({
   sisaMs: number | null;
   habis: boolean;
 }) {
-  if (habis) {
-    return (
-      <div className="flex items-start gap-3 max-lg:rounded-2xl rounded-md border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 p-4">
-        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
-        <p className="text-sm leading-6 text-red-700 dark:text-red-300">
-          Batas 24 jam untuk aktivasi akun sudah habis. Silakan hubungi admin untuk dibantu.
-        </p>
-      </div>
-    );
-  }
+  if (habis) return <AktivasiUlang />;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {kodeBayar && (
@@ -76,6 +68,53 @@ export default function BatasBayarInfo({
           </p>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Waktu bayar habis: peserta bisa membuka lagi form pembayaran sendiri.
+ * Klik "Aktivasi Ulang" → batas bayar 24 jam dihitung ulang dari sekarang.
+ */
+function AktivasiUlang() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function aktivasiUlang() {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/peserta/aktivasi-ulang", { method: "POST" });
+      const json = await res.json().catch(() => null);
+      // 409 = batas sudah diperbarui / masih berjalan (mis. dari tab lain) → cukup muat ulang data.
+      if (!res.ok && res.status !== 409) throw new Error(json?.error || "Gagal mengaktifkan ulang. Coba lagi.");
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal mengaktifkan ulang. Coba lagi.");
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="max-lg:rounded-2xl rounded-md border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 p-4">
+      <div className="flex items-start gap-3">
+        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
+        <p className="text-sm leading-6 text-red-700 dark:text-red-300">
+          Batas 24 jam untuk aktivasi akun sudah habis. Klik <b>Aktivasi Ulang</b> untuk membuka
+          kembali form pembayaran dengan waktu 24 jam yang baru.
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={aktivasiUlang}
+        disabled={loading}
+        className="mt-3 inline-flex items-center gap-2 max-lg:rounded-2xl rounded-md bg-[#0052A4] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#00438a] disabled:opacity-60"
+      >
+        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+        Aktivasi Ulang
+      </button>
+      {error && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
     </div>
   );
 }
