@@ -360,3 +360,16 @@ export async function notifyPesertaWaBatasHabis(p: {
 
 export const TEST_MESSAGE =
   "*Tes notifikasi*\nWhatsApp berhasil terhubung. Notifikasi pendaftar baru dan bukti pembayaran akan dikirim ke nomor ini.";
+
+/** Peserta ditandai tidak hadir di absensi BP: ajak memilih jadwal BP lain. */
+export async function notifyPesertaWaTidakHadirBp(p: { nama: string; whatsapp: string; tanggal: string; jam: string }) {
+  const base = SITE_URL.replace(/\/+$/, "");
+  await kirimWaPeserta(p.whatsapp, [
+    `*Halo ${p.nama},*`,
+    "",
+    `Anda tercatat *tidak hadir* di Business Presentation ${p.tanggal} pukul ${p.jam} WIB.`,
+    "",
+    "Tidak apa-apa — Anda bisa memilih jadwal Business Presentation yang lain di ruang member:",
+    `${base}/peserta`,
+  ], "notifikasi tidak hadir BP");
+}

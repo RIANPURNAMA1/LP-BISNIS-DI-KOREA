@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { requireAdmin } from "@/lib/guard";
 import { jadwalSlotSchema } from "@/lib/validations";
-import { STATUS_AKTIF, slotPrefix, wibToday } from "@/lib/jadwal";
+import { slotPrefix, wibToday } from "@/lib/jadwal";
+import { STATUS_DIABSEN } from "@/lib/absensi";
+import { jadwalSudahMulai } from "@/lib/jadwal-format";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +18,8 @@ export async function GET() {
     const [slots, dipakai] = await Promise.all([
       prisma.jadwalSlot.findMany({ orderBy: [{ tanggal: "asc" }, { jam: "asc" }] }),
       prisma.jadwalSesi.findMany({
-        where: { status: { in: [...STATUS_AKTIF] }, slotKey: { not: null } },
+        // Hitung semua peserta slot, termasuk yang sudah diabsen (selesai/tidak_hadir) agar slot lewat tetap terbaca terisinya.
+        where: { status: { in: STATUS_DIABSEN }, slotKey: { not: null } },
         select: { slotKey: true },
       }),
     ]);
@@ -29,7 +32,8 @@ export async function GET() {
       success: true,
       data: slots.map((s) => {
         const terisi = hitung.get(slotPrefix(s.tanggal, s.jam, s.kategori)) ?? 0;
-        return { ...s, terisi, sisa: Math.max(0, s.kuota - terisi) };
+        // selesai: jam BP sudah dimulai → otomatis tertutup untuk peserta.
+        return { ...s, terisi, sisa: Math.max(0, s.kuota - terisi), selesai: jadwalSudahMulai(s.tanggal, s.jam) };
       }),
     });
   } catch (error) {

@@ -4,7 +4,7 @@ import { requirePesertaAktif } from "@/lib/guard";
 import { waitinglistSchema } from "@/lib/validations";
 import { notifyWaitinglistDiterima } from "@/lib/email";
 import { notifyWaitinglistBaru } from "@/lib/wa-notif";
-import { STATUS_AKTIF } from "@/lib/jadwal";
+import { STATUS_MENGUNCI, WAITING_AKTIF } from "@/lib/jadwal";
 
 export const dynamic = "force-dynamic";
 
@@ -48,11 +48,11 @@ export async function POST(req: NextRequest) {
         },
       }),
       prisma.jadwalSesi.findFirst({
-        where: { pendaftaranId: peserta.id, status: { in: [...STATUS_AKTIF] } },
+        where: { pendaftaranId: peserta.id, status: { in: [...STATUS_MENGUNCI] } },
         select: { id: true },
       }),
-      prisma.waitinglist.findUnique({
-        where: { pendaftaranId: peserta.id },
+      prisma.waitinglist.findFirst({
+        where: { pendaftaranId: peserta.id, status: { in: [...WAITING_AKTIF] } },
         select: { id: true },
       }),
     ]);

@@ -144,6 +144,9 @@ export async function GET(req: NextRequest) {
         jam: true,
         status: true,
         catatan: true,
+        kehadiran: true,
+        alasanTidakHadir: true,
+        absenAt: true,
       },
     });
     const jadwalMap = new Map<number, typeof jadwalRows>();
@@ -292,6 +295,7 @@ export async function GET(req: NextRequest) {
           hitungStatusPeserta({
             aksesAktifAt: row.aksesAktifAt,
             jadwalStatus: jadwal?.status,
+            kehadiran: jadwal?.kehadiran,
             waitingStatus: waitingMap.get(row.id),
           }),
         ),

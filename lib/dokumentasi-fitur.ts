@@ -18,9 +18,11 @@ export type FiturDoc = {
 export const MENU_DOKUMENTASI: { nama: string; href: string }[] = [
   { nama: "Dashboard", href: "/admin" },
   { nama: "Data Pendaftar", href: "/admin/pendaftaran" },
+  { nama: "Follow Up", href: "/admin/follow-up" },
   { nama: "Pembayaran", href: "/admin/pembayaran" },
   { nama: "Kupon", href: "/admin/kupon" },
   { nama: "Business Presentation", href: "/admin/jadwal" },
+  { nama: "Absensi BP", href: "/admin/absensi" },
   { nama: "Kelola Video", href: "/admin/video" },
   { nama: "Tracking Video", href: "/admin/video-tracking" },
   { nama: "Pengaturan", href: "/admin/pengaturan" },
@@ -38,8 +40,13 @@ export const FITUR_DOKUMENTASI: FiturDoc[] = [
   // Data Pendaftar
   { id: "daftar-tabel", menu: "Data Pendaftar", fitur: "Daftar & pencarian pendaftar", penjelasan: "Tabel seluruh pendaftar. Cari berdasarkan nama/email/WhatsApp dan saring berdasarkan status.", diperbarui: "2026-11-20" },
   { id: "daftar-detail", menu: "Data Pendaftar", fitur: "Detail pendaftar", penjelasan: "Klik satu pendaftar untuk melihat data lengkap: profil, domisili, pendidikan terakhir, tujuan, dan status akun.", diperbarui: "2026-12-04", riwayat: [{ tanggal: "2026-12-04", catatan: "Menambahkan kolom Pendidikan terakhir." }] },
-  { id: "daftar-status-join", menu: "Data Pendaftar", fitur: "Status Peserta", penjelasan: "Tandai apakah pendaftar belum ikut atau sudah join bisnis. Opsi status dapat dikelola (tambah/ubah label dan warna).", diperbarui: "2026-12-01" },
+  { id: "daftar-status-join", menu: "Data Pendaftar", fitur: "Status Peserta", penjelasan: "Status otomatis sesuai progres peserta: Leads → Join Program (sudah bayar) → Waiting List BP / Jadwal BP → Hadir BP / Tidak Hadir BP (dari absensi).", diperbarui: "2026-12-14" },
   { id: "daftar-export", menu: "Data Pendaftar", fitur: "Ekspor data", penjelasan: "Unduh data pendaftar ke file untuk dianalisis di spreadsheet.", diperbarui: "2026-12-04" },
+
+  // Follow Up
+  { id: "fu-daftar", menu: "Follow Up", fitur: "Daftar follow up peserta", penjelasan: "Peserta yang sudah bayar otomatis masuk dengan status Belum dihubungi. Ringkasan per tahap (Belum dihubungi, Follow Up 1–3, Tidak ada respon 1–3, Nomor tidak aktif, Siap ikut BP) sekaligus jadi filter. Badge di sidebar menunjukkan jumlah yang belum dihubungi.", diperbarui: "2026-12-14" },
+  { id: "fu-update", menu: "Follow Up", fitur: "Update status & riwayat", penjelasan: "Tombol langkah berikutnya (mis. Belum dihubungi → Follow Up 1) untuk update sekali klik, atau panel Update untuk memilih status, menulis catatan, dan melihat riwayat follow up lengkap beserta admin yang mengubah.", diperbarui: "2026-12-14" },
+  { id: "fu-wa", menu: "Follow Up", fitur: "Chat WhatsApp siap kirim", penjelasan: "Tombol Chat WA membuka WhatsApp dengan pesan yang sudah disesuaikan tahap follow up dan berisi link halaman peserta.", diperbarui: "2026-12-14" },
 
   // Pembayaran
   { id: "bayar-daftar", menu: "Pembayaran", fitur: "Daftar bukti pembayaran", penjelasan: "Menampilkan bukti transfer aktivasi dari peserta beserta nominal unik, batas waktu, dan status verifikasi.", diperbarui: "2026-11-25" },
@@ -54,6 +61,10 @@ export const FITUR_DOKUMENTASI: FiturDoc[] = [
   { id: "jadwal-slot", menu: "Business Presentation", fitur: "Slot jadwal", penjelasan: "Buat slot Business Presentation per kategori dengan kuota peserta. Peserta memilih slot dari halaman member.", diperbarui: "2026-12-03" },
   { id: "jadwal-manual", menu: "Business Presentation", fitur: "Tambah peserta manual", penjelasan: "Masukkan peserta ke slot secara manual: cari nama dan ceklis banyak peserta sekaligus.", diperbarui: "2026-12-04", riwayat: [{ tanggal: "2026-12-04", catatan: "Fitur dibuat: cari peserta dan ceklis banyak sekaligus." }] },
   { id: "jadwal-waitinglist", menu: "Business Presentation", fitur: "Waitinglist", penjelasan: "Daftar peserta yang menunggu slot. Admin diberi notifikasi WA saat ada yang masuk waitinglist.", diperbarui: "2026-11-28" },
+
+  // Absensi BP
+  { id: "absensi-jadwal", menu: "Absensi BP", fitur: "Daftar jadwal BP untuk absensi", penjelasan: "Menampilkan jadwal Business Presentation (hari ini, akan datang, sudah lewat) beserta rekap hadir, tidak hadir, dan belum diabsen. Klik jadwal untuk membuka daftar pesertanya.", diperbarui: "2026-12-14" },
+  { id: "absensi-ceklis", menu: "Absensi BP", fitur: "Ceklis kehadiran peserta", penjelasan: "Admin menceklis peserta yang hadir atau menandai tidak hadir beserta keterangannya (bisa pilih cepat atau tulis sendiri). Hasilnya otomatis mengubah Status Peserta menjadi Hadir BP / Tidak Hadir BP.", diperbarui: "2026-12-14" },
 
   // Video
   { id: "video-kelola", menu: "Kelola Video", fitur: "Video lanjutan", penjelasan: "Tambah, ubah, urutkan, dan hapus video lanjutan yang tampil di halaman peserta.", diperbarui: "2026-12-04" },

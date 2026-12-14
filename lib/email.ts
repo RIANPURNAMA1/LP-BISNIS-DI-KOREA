@@ -527,3 +527,18 @@ export async function kirimEmailResetPassword(p: {
     footer: "karena ada permintaan atur ulang password untuk akun Anda.",
   });
 }
+
+/** Peserta ditandai tidak hadir di absensi BP: ajak memilih jadwal BP lain. Tidak pernah melempar error. */
+export async function notifyTidakHadirBp(p: { nama: string; email: string; tanggal: string; jam: string }) {
+  await kirimEmailTransaksional({
+    nama: p.nama,
+    email: p.email,
+    subjek: "Pilih jadwal Business Presentation yang baru",
+    judul: "Anda Belum Hadir di Business Presentation",
+    pesan: `Anda tercatat tidak hadir di Business Presentation ${p.tanggal} pukul ${p.jam} WIB.\n\nTidak apa-apa — silakan pilih jadwal Business Presentation yang lain di ruang member.`,
+    ctaLabel: "Pilih jadwal baru",
+    ctaHref: "/peserta",
+    label: "tidak hadir BP",
+    footer: "Email ini dikirim karena absensi Business Presentation Anda.",
+  });
+}

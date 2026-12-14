@@ -34,14 +34,17 @@ export async function pesanKursi({
   jam,
   kategori,
   catatan,
+  olehAdmin = false,
 }: {
   peserta: PesertaKonsultasi;
   tanggal: string;
   jam: string;
   kategori: string;
   catatan?: string;
+  /** Admin boleh menambahkan peserta ke slot yang jamnya sudah dimulai (hari yang sama). */
+  olehAdmin?: boolean;
 }) {
-  const kursi = await kursiTersedia(tanggal, jam, kategori);
+  const kursi = await kursiTersedia(tanggal, jam, kategori, { termasukSudahMulai: olehAdmin });
   if (!kursi.length) return null;
 
   for (const nomor of kursi) {
@@ -109,9 +112,20 @@ export async function daftarWaitinglist(peserta: PesertaKonsultasi, catatan?: st
     if ((e as { code?: string }).code === "P2002") {
       const sudah = await prisma.waitinglist.findUnique({
         where: { pendaftaranId: peserta.id },
-        select: { id: true },
+        select: { id: true, status: true },
       });
-      if (sudah) return sudah;
+      if (sudah && (sudah.status === "menunggu" || sudah.status === "diproses")) return { id: sudah.id };
+      if (sudah) {
+        // Baris lama (sudah ditambahkan ke slot / batal), mis. peserta tidak hadir BP lalu slot penuh: antre lagi.
+        const row = await prisma.waitinglist.update({
+          where: { id: sudah.id },
+          data: { status: "menunggu", posisi: peserta.posisiKonsultasi, catatan: catatan?.trim() || null },
+          select: { id: true },
+        });
+        void notifyWaitinglistBaru({ nama: peserta.nama, whatsapp: peserta.whatsapp, posisi: peserta.posisiKonsultasi, catatan: catatan?.trim() || null });
+        void notifyWaitinglistDiterima({ nama: peserta.nama, email: peserta.email });
+        return row;
+      }
     }
     throw e;
   }

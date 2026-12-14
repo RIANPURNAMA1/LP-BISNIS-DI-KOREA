@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CalendarClock, CalendarCheck, Loader2 } from "lucide-react";
-import { STATUS_LABEL, formatTanggal } from "@/lib/jadwal-format";
+import { STATUS_LABEL, formatTanggal, jadwalSudahMulai } from "@/lib/jadwal-format";
 import { formatPosisi } from "@/lib/posisi";
 
 type Slot = {
@@ -139,7 +139,12 @@ export default function JadwalSesi({
   }
 
   const aktif = data.jadwal.find((j) => AKTIF.includes(j.status));
-  const riwayat = data.jadwal.filter((j) => j !== aktif);
+  // Hadir BP → selesai (terkunci). Tidak hadir → boleh memilih jadwal lain (form tampil lagi dengan pemberitahuan).
+  const sudahHadir = !aktif ? data.jadwal.find((j) => j.status === "selesai") : undefined;
+  const tidakHadir = !aktif && !sudahHadir && data.jadwal[0]?.status === "tidak_hadir" ? data.jadwal[0] : undefined;
+  const waitingAktif = data.waitinglist && ["menunggu", "diproses"].includes(data.waitinglist.status) ? data.waitinglist : null;
+  const aktifMulai = !!aktif && jadwalSudahMulai(aktif.tanggal, aktif.jam);
+  const riwayat = data.jadwal.filter((j) => j !== aktif && j !== sudahHadir);
   const pilihan = data.slots.find((s) => s.id === slotId);
   const penuh = !!pilihan && pilihan.sisa <= 0;
   const tanggalGroup = Array.from(new Set(data.slots.map((s) => s.tanggal)));
@@ -166,16 +171,30 @@ export default function JadwalSesi({
           </span>
           {aktif.catatan && <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Catatan: {aktif.catatan}</p>}
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            Admin akan menghubungi Anda untuk informasi selanjutnya.
+            {aktifMulai
+              ? "Business Presentation sudah dimulai. Hasil kehadiran Anda akan dicatat oleh admin."
+              : "Admin akan menghubungi Anda untuk informasi selanjutnya."}
           </p>
-          <button
-            onClick={() => batalkan(aktif.id)}
-            className="mt-3 rounded-md px-3 py-1.5 text-sm font-medium text-red-600 dark:text-red-400 ring-1 ring-red-200 dark:ring-red-500/30 hover:bg-red-50 dark:hover:bg-red-500/10"
-          >
-            Batalkan &amp; pilih ulang
-          </button>
+          {/* Setelah jam BP dimulai, jadwal tidak bisa dibatalkan lagi. */}
+          {!aktifMulai && (
+            <button
+              onClick={() => batalkan(aktif.id)}
+              className="mt-3 rounded-md px-3 py-1.5 text-sm font-medium text-red-600 dark:text-red-400 ring-1 ring-red-200 dark:ring-red-500/30 hover:bg-red-50 dark:hover:bg-red-500/10"
+            >
+              Batalkan &amp; pilih ulang
+            </button>
+          )}
         </section>
-      ) : data.waitinglist ? (
+      ) : sudahHadir ? (
+        <section className="rounded-md border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 p-4">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+            <CalendarCheck className="h-4 w-4" /> Anda sudah mengikuti Business Presentation
+          </h3>
+          <p className="mt-1.5 text-sm leading-6 text-emerald-800 dark:text-emerald-300">
+            {formatTanggal(sudahHadir.tanggal)} · {sudahHadir.jam} WIB. Terima kasih sudah hadir — admin akan menghubungi Anda untuk langkah selanjutnya.
+          </p>
+        </section>
+      ) : waitingAktif ? (
         <section className="rounded-md border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-4">
           <h3 className="text-sm font-semibold text-amber-900 dark:text-amber-200">Anda sudah masuk waitinglist</h3>
           <p className="mt-1.5 text-sm leading-6 text-amber-800 dark:text-amber-300">
@@ -185,6 +204,15 @@ export default function JadwalSesi({
         </section>
       ) : (
         <form onSubmit={submit} className="space-y-4">
+          {tidakHadir && (
+            <p role="status" className="flex items-start gap-2 rounded-md border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2.5 text-sm leading-6 text-rose-800 dark:text-rose-300">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Anda tercatat <b>tidak hadir</b> di Business Presentation {formatTanggal(tidakHadir.tanggal)} · {tidakHadir.jam} WIB.
+                Silakan pilih jadwal Business Presentation yang lain di bawah.
+              </span>
+            </p>
+          )}
           <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
             Jadwal Business Presentation untuk kategori{" "}
             <b>{formatPosisi(posisi) || "yang Anda pilih"}</b>. Pilih salah satu slot yang sudah

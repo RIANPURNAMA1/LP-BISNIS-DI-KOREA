@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { requirePesertaAktif } from "@/lib/guard";
 import { jadwalSchema } from "@/lib/validations";
-import { STATUS_AKTIF, cariSlot, getSlotTersedia } from "@/lib/jadwal";
+import { STATUS_AKTIF, STATUS_MENGUNCI, WAITING_AKTIF, cariSlot, getSlotTersedia } from "@/lib/jadwal";
+import { jadwalSudahMulai } from "@/lib/jadwal-format";
 import {
   ambilPesertaKonsultasi,
   daftarWaitinglist,
@@ -60,12 +61,13 @@ export async function POST(req: NextRequest) {
 
     const [p, aktif, waiting] = await Promise.all([
       ambilPesertaKonsultasi(peserta.id),
+      // Hadir BP (selesai) juga mengunci; tidak hadir (status tidak_hadir) boleh memilih jadwal lain.
       prisma.jadwalSesi.findFirst({
-        where: { pendaftaranId: peserta.id, status: { in: [...STATUS_AKTIF] } },
-        select: { id: true },
+        where: { pendaftaranId: peserta.id, status: { in: [...STATUS_MENGUNCI] } },
+        select: { id: true, status: true },
       }),
-      prisma.waitinglist.findUnique({
-        where: { pendaftaranId: peserta.id },
+      prisma.waitinglist.findFirst({
+        where: { pendaftaranId: peserta.id, status: { in: [...WAITING_AKTIF] } },
         select: { id: true },
       }),
     ]);
@@ -75,6 +77,8 @@ export async function POST(req: NextRequest) {
     if (!p.posisiKonsultasi)
       return fail("Isi konfirmasi konsultasi lanjutan terlebih dahulu.", 409);
     if (waiting) return fail("Anda sudah terdaftar di waitinglist. Admin akan menghubungi Anda.", 409);
+    if (aktif?.status === "selesai")
+      return fail("Anda sudah mengikuti Business Presentation.", 409);
     if (aktif)
       return fail("Anda sudah memiliki jadwal aktif. Batalkan dulu untuk memilih ulang.", 409);
 
@@ -106,6 +110,15 @@ export async function DELETE(req: NextRequest) {
 
     const id = parseInt(new URL(req.url).searchParams.get("id") ?? "", 10);
     if (!Number.isFinite(id)) return fail("ID tidak valid.", 400);
+
+    const sesi = await prisma.jadwalSesi.findFirst({
+      where: { id, pendaftaranId: peserta.id, status: { in: [...STATUS_AKTIF] } },
+      select: { tanggal: true, jam: true },
+    });
+    if (!sesi) return fail("Jadwal tidak ditemukan.", 404);
+    // Setelah jam BP dimulai, jadwal tidak bisa dibatalkan peserta (hasilnya ditentukan absensi admin).
+    if (jadwalSudahMulai(sesi.tanggal, sesi.jam))
+      return fail("Business Presentation sudah dimulai, jadwal tidak bisa dibatalkan.", 409);
 
     const { count } = await prisma.jadwalSesi.updateMany({
       where: { id, pendaftaranId: peserta.id, status: { in: [...STATUS_AKTIF] } },

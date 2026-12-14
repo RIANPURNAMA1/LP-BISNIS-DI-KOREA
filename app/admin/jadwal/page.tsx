@@ -26,6 +26,8 @@ type Slot = {
   aktif: boolean;
   terisi: number;
   sisa: number;
+  /** Jam BP sudah dimulai: otomatis tertutup, tidak bisa dipilih peserta. */
+  selesai?: boolean;
 };
 type Peserta = {
   id: number;
@@ -430,10 +432,11 @@ export default function AdminJadwal() {
 
                             <span
                               className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                                s.aktif ? "bg-emerald-50 text-emerald-700" : "bg-slate-200 text-slate-600"
+                                s.selesai ? "bg-slate-100 text-slate-500" : s.aktif ? "bg-emerald-50 text-emerald-700" : "bg-slate-200 text-slate-600"
                               }`}
+                              title={s.selesai ? "Jam BP sudah dimulai — otomatis tertutup untuk peserta" : undefined}
                             >
-                              {s.aktif ? "Aktif" : "Nonaktif"}
+                              {s.selesai ? "Selesai" : s.aktif ? "Aktif" : "Nonaktif"}
                             </span>
 
                             <div className="flex items-center gap-1">

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { requirePesertaAktif } from "@/lib/guard";
 import { waitinglistSchema } from "@/lib/validations";
-import { STATUS_AKTIF } from "@/lib/jadwal";
+import { STATUS_MENGUNCI, WAITING_AKTIF } from "@/lib/jadwal";
 import { ambilPesertaKonsultasi, pilihJadwalOtomatis } from "@/lib/jadwal-peserta";
 
 export const dynamic = "force-dynamic";
@@ -25,11 +25,11 @@ export async function POST(req: NextRequest) {
     const [p, aktif, waiting] = await Promise.all([
       ambilPesertaKonsultasi(peserta.id),
       prisma.jadwalSesi.findFirst({
-        where: { pendaftaranId: peserta.id, status: { in: [...STATUS_AKTIF] } },
+        where: { pendaftaranId: peserta.id, status: { in: [...STATUS_MENGUNCI] } },
         select: { id: true },
       }),
-      prisma.waitinglist.findUnique({
-        where: { pendaftaranId: peserta.id },
+      prisma.waitinglist.findFirst({
+        where: { pendaftaranId: peserta.id, status: { in: [...WAITING_AKTIF] } },
         select: { id: true },
       }),
     ]);

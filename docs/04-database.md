@@ -136,10 +136,22 @@ Kursi yang diambil peserta.
 | `catatan` | Maks. 500 karakter |
 | `status` | `dikonfirmasi` (default, langsung aktif) \| `selesai` \| `batal` \| `ditolak`. Nilai lama `menunggu` masih dihitung sebagai aktif. |
 | `slot_key` | **UNIQUE**, format `"{kategori}_{tanggal}_{jam}_{kursi}"`, mis. `B_2026-12-10_09:00_3` (20 karakter). Data lama tanpa kategori: `"{tanggal}_{jam}_{kursi}"`. Di-set `NULL` saat batal/ditolak agar kursi kembali kosong. |
+| `kehadiran` | Absensi BP: `''` (belum diabsen, default) \| `hadir` \| `tidak_hadir`. Diisi admin di `/admin/absensi`. |
+| `alasan_tidak_hadir` | Keterangan kenapa tidak hadir (maks. 500), hanya untuk `tidak_hadir` |
+| `absen_at` | Waktu terakhir absensi disimpan |
 
 **Mekanisme anti-bentrok:** `pesanKursi()` mencoba nomor kursi kosong satu per satu; bila `INSERT`
 gagal karena `P2002` (unique violation) — artinya kursi baru saja diambil orang lain — lanjut ke kursi
 berikutnya.
+
+### Follow up peserta (kolom `pendaftaran` + tabel `follow_up_log`)
+Peserta yang sudah bayar (`akses_aktif_at` terisi) di-follow up admin di `/admin/follow-up`.
+
+| Kolom | Keterangan |
+|---|---|
+| `pendaftaran.follow_up_status` | `''` (belum dihubungi, default) \| `fu_1`..`fu_3` \| `tidak_respon_1`..`tidak_respon_3` \| `nomor_tidak_aktif` \| `siap_bp` |
+| `pendaftaran.follow_up_catatan`, `follow_up_at` | Catatan & waktu update terakhir |
+| `follow_up_log` | Riwayat setiap update: `pendaftaran_id` (FK CASCADE), `status`, `catatan`, `oleh` (nama admin), `created_at` |
 
 ### `waitinglist` (model `Waitinglist`)
 | Kolom | Keterangan |
@@ -249,6 +261,8 @@ Pembayaran **aktivasi akun** (nama tabel historis; layanan "konsultasi Rp29.900"
 | `20261203030000_jenis_kelamin` | `jenis_kelamin` |
 | `20261203040000_foto_profil` | `foto_profil` |
 | `20261204000000_pendidikan_terakhir` | `pendidikan` |
+| `20261214000000_absensi_bp` | `kehadiran`, `alasan_tidak_hadir`, `absen_at` (jadwal_sesi) |
+| `20261214010000_follow_up` | `follow_up_status`, `follow_up_catatan`, `follow_up_at` (pendaftaran); tabel `follow_up_log` |
 
 > Deskripsi di atas diringkas dari nama folder migrasi; detail SQL ada di masing-masing
 > `prisma/migrations/*/migration.sql`.

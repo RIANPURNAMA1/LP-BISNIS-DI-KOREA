@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { requireAdmin } from "@/lib/guard";
 import { jadwalSlotSchema } from "@/lib/validations";
-import { STATUS_AKTIF, slotPrefix, wibToday } from "@/lib/jadwal";
+import { slotPrefix, wibToday } from "@/lib/jadwal";
+import { STATUS_DIABSEN } from "@/lib/absensi";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,8 @@ async function terisi(slotId: number) {
   const prefix = slotPrefix(slot.tanggal, slot.jam, slot.kategori);
   const rows = await prisma.jadwalSesi.findMany({
     where: {
-      status: { in: [...STATUS_AKTIF] },
+      // Termasuk peserta yang sudah diabsen (selesai/tidak_hadir): slot itu tetap dianggap terpakai.
+      status: { in: STATUS_DIABSEN },
       tanggal: slot.tanggal,
       jam: slot.jam,
       slotKey: { startsWith: prefix },

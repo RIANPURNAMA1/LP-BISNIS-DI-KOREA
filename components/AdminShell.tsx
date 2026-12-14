@@ -10,6 +10,8 @@ import {
   ClipboardList,
   CreditCard,
   CalendarDays,
+  ClipboardCheck,
+  PhoneCall,
   Globe,
   LogOut,
   BellRing,
@@ -33,9 +35,11 @@ import { FITUR_TERKUNCI, PopupPengembangan, fiturTerkunci } from "@/components/F
 const NAV_ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/pendaftaran", label: "Data Pendaftar", icon: ClipboardList },
+  { href: "/admin/follow-up", label: "Follow Up", icon: PhoneCall },
   { href: "/admin/pembayaran", label: "Pembayaran", icon: CreditCard },
   { href: "/admin/kupon", label: "Kupon", icon: Ticket },
   { href: "/admin/jadwal", label: "Business Presentation", icon: CalendarDays },
+  { href: "/admin/absensi", label: "Absensi BP", icon: ClipboardCheck },
   { href: "/admin/video", label: "Kelola Video", icon: Video },
   { href: "/admin/video-tracking", label: "Tracking Video", icon: Eye },
   { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings },
@@ -81,6 +85,7 @@ function Tip({ label, children }: { label: string; children: React.ReactNode }) 
 function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
   const [pembayaranMenunggu, setPembayaranMenunggu] = useState(0);
+  const [belumDihubungi, setBelumDihubungi] = useState(0);
   const [popupTerkunci, setPopupTerkunci] = useState<string | null>(null);
 
   // Badge jumlah pembayaran masuk yang belum diverifikasi.
@@ -88,10 +93,19 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
     let aktif = true;
     async function muat() {
       try {
-        const res = await fetch("/api/admin/pembayaran/count", { cache: "no-store" });
-        if (!res.ok) return;
-        const json = (await res.json()) as { success?: boolean; count?: number };
-        if (aktif && json.success) setPembayaranMenunggu(json.count ?? 0);
+        const [res, resFu] = await Promise.all([
+          fetch("/api/admin/pembayaran/count", { cache: "no-store" }),
+          fetch("/api/admin/follow-up/count", { cache: "no-store" }),
+        ]);
+        if (res.ok) {
+          const json = (await res.json()) as { success?: boolean; count?: number };
+          if (aktif && json.success) setPembayaranMenunggu(json.count ?? 0);
+        }
+        // Badge peserta sudah bayar yang belum dihubungi.
+        if (resFu.ok) {
+          const json = (await resFu.json()) as { success?: boolean; count?: number };
+          if (aktif && json.success) setBelumDihubungi(json.count ?? 0);
+        }
       } catch {
         // Biarkan badge tetap 0 bila gagal memuat.
       }
@@ -100,11 +114,13 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
     const timer = window.setInterval(muat, 30_000);
     window.addEventListener("focus", muat);
     window.addEventListener("pembayaran:berubah", muat);
+    window.addEventListener("follow-up:berubah", muat);
     return () => {
       aktif = false;
       window.clearInterval(timer);
       window.removeEventListener("focus", muat);
       window.removeEventListener("pembayaran:berubah", muat);
+      window.removeEventListener("follow-up:berubah", muat);
     };
   }, [pathname]);
 
@@ -161,9 +177,16 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
           const isActive =
             pathname === item.href ||
             (item.href !== "/admin" && pathname.startsWith(item.href + "/"));
-          const badge = item.href === "/admin/pembayaran" ? pembayaranMenunggu : 0;
+          const badge =
+            item.href === "/admin/pembayaran"
+              ? pembayaranMenunggu
+              : item.href === "/admin/follow-up"
+                ? belumDihubungi
+                : 0;
+          const keteranganBadge =
+            item.href === "/admin/follow-up" ? "belum dihubungi" : "menunggu verifikasi";
           const tipLabel =
-            badge > 0 ? `${item.label} — ${badge} menunggu verifikasi` : item.label;
+            badge > 0 ? `${item.label} — ${badge} ${keteranganBadge}` : item.label;
           const terkunci = FITUR_TERKUNCI[item.href];
           if (terkunci) {
             return (
@@ -189,7 +212,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
                 href={item.href}
                 aria-label={
                   badge > 0
-                    ? `${item.label}, ${badge} pembayaran menunggu verifikasi`
+                    ? `${item.label}, ${badge} ${keteranganBadge}`
                     : item.label
                 }
                 className={`${itemBase} ${itemPad} ${

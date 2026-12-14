@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { STATUS_PESERTA, type StatusPesertaKey } from "@/lib/status-peserta";
+import { followUpInfo } from "@/lib/follow-up";
 import ResetPassword from "@/components/ResetPassword";
 import AksesPeserta from "@/components/AksesPeserta";
 import { formatJadwal, STATUS_LABEL } from "@/lib/jadwal-format";
@@ -55,6 +56,9 @@ type Pendaftar = {
   pasporBerlakuSampai?: string | null;
   eventStatus?: string;
   statusPeserta?: StatusPesertaKey;
+  followUpStatus?: string;
+  followUpCatatan?: string | null;
+  followUpAt?: string | null;
   createdAt?: string;
   created_at?: string;
   updatedAt?: string;
@@ -71,6 +75,8 @@ type Pendaftar = {
     jam: string;
     status: string;
     catatan: string | null;
+    kehadiran?: string;
+    alasanTidakHadir?: string | null;
   } | null;
 };
 
@@ -580,6 +586,25 @@ export default function PendaftaranDetail({ params }: { params: { id: string } }
               {data.jadwal?.catatan && (
                 <InfoRow label="Catatan" value={data.jadwal.catatan} />
               )}
+              {data.jadwal && (
+                <InfoRow
+                  label="Absensi BP"
+                  value={
+                    data.jadwal.kehadiran === "hadir" ? (
+                      <Badge tone="green">Hadir BP</Badge>
+                    ) : data.jadwal.kehadiran === "tidak_hadir" ? (
+                      <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/15">
+                        Tidak Hadir BP
+                      </span>
+                    ) : (
+                      <Badge tone="gray">Belum diabsen</Badge>
+                    )
+                  }
+                />
+              )}
+              {data.jadwal?.kehadiran === "tidak_hadir" && (
+                <InfoRow label="Keterangan tidak hadir" value={data.jadwal.alasanTidakHadir || "-"} />
+              )}
             </dl>
           </SectionCard>
 
@@ -593,8 +618,33 @@ export default function PendaftaranDetail({ params }: { params: { id: string } }
                 {STATUS_PESERTA[data.statusPeserta ?? "leads"].label}
               </span>
               <p className="mt-2 text-xs text-slate-500">
-                Otomatis: Leads → Join Program (udah bayar) → Waiting List BP / Jadwal BP.
+                Otomatis: Leads → Join Program (udah bayar) → Waiting List BP / Jadwal BP → Hadir / Tidak Hadir BP.
               </p>
+              {data.aksesAktifAt && (
+                <div className="mt-4 border-t border-slate-100 pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-500">Status follow up</span>
+                    <Link href="/admin/follow-up" className="text-xs font-semibold text-[#0052A4] hover:underline">
+                      Kelola follow up →
+                    </Link>
+                  </div>
+                  <span
+                    className={`mt-1.5 inline-block rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${
+                      followUpInfo(data.followUpStatus).tone
+                    }`}
+                  >
+                    {followUpInfo(data.followUpStatus).label}
+                  </span>
+                  {data.followUpCatatan && (
+                    <p className="mt-1.5 text-xs text-slate-600">“{data.followUpCatatan}”</p>
+                  )}
+                  {data.followUpAt && (
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      Diperbarui {new Date(data.followUpAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </SectionCard>
 

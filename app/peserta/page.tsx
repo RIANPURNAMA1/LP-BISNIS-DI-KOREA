@@ -38,12 +38,13 @@ export default async function PesertaPage() {
           jenisKelamin: true,
         },
       }),
+      // Jadwal aktif atau BP sudah diikuti (selesai). Peserta yang tidak hadir BP kembali ke langkah pilih jadwal.
       prisma.jadwalSesi.findFirst({
-        where: { pendaftaranId: id, status: { in: ["menunggu", "dikonfirmasi"] } },
+        where: { pendaftaranId: id, status: { in: ["menunggu", "dikonfirmasi", "selesai"] } },
         select: { id: true },
       }),
-      prisma.waitinglist.findUnique({
-        where: { pendaftaranId: id },
+      prisma.waitinglist.findFirst({
+        where: { pendaftaranId: id, status: { in: ["menunggu", "diproses"] } },
         select: { id: true },
       }),
       prisma.pembayaranKonsultasi.findFirst({

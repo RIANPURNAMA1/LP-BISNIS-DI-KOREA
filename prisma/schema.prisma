@@ -74,6 +74,12 @@ model Pendaftaran {
   katsmRef        String?   @map("katsm_ref") @db.VarChar(20)
   katsmVid        String?   @map("katsm_vid") @db.VarChar(64)
   katsmSource     String?   @map("katsm_source") @db.VarChar(100)
+  // Follow up admin untuk peserta yang sudah bayar. "" = belum dihubungi.
+  // fu_1..3 | tidak_respon_1..3 | nomor_tidak_aktif | siap_bp
+  followUpStatus  String    @default("") @map("follow_up_status") @db.VarChar(30)
+  followUpCatatan String?   @map("follow_up_catatan") @db.VarChar(500)
+  followUpAt      DateTime? @map("follow_up_at")
+  followUps   FollowUpLog[]
   jadwal      JadwalSesi[]
   waitinglist Waitinglist?
   pembayaran  PembayaranKonsultasi[]
@@ -83,7 +89,22 @@ model Pendaftaran {
   updatedAt  DateTime @updatedAt @map("updated_at")
 
   @@index([katsmRef])
+  @@index([followUpStatus])
   @@map("pendaftaran")
+}
+
+// Riwayat follow up peserta (setiap perubahan status / catatan oleh admin).
+model FollowUpLog {
+  id            Int         @id @default(autoincrement())
+  pendaftaranId Int         @map("pendaftaran_id")
+  status        String      @db.VarChar(30)
+  catatan       String?     @db.VarChar(500)
+  oleh          String?     @db.VarChar(100)
+  createdAt     DateTime    @default(now()) @map("created_at")
+  pendaftaran   Pendaftaran @relation(fields: [pendaftaranId], references: [id], onDelete: Cascade)
+
+  @@index([pendaftaranId])
+  @@map("follow_up_log")
 }
 
 // Pengaturan umum situs berbentuk key-value, diubah lewat halaman admin.
@@ -152,6 +173,10 @@ model JadwalSesi {
   // Jadwal yang dipilih peserta langsung aktif, tanpa verifikasi admin.
   status        String      @default("dikonfirmasi") @db.VarChar(20)
   slotKey       String?     @unique @map("slot_key") @db.VarChar(20)
+  // Absensi Business Presentation: "" = belum diabsen | hadir | tidak_hadir
+  kehadiran     String      @default("") @db.VarChar(20)
+  alasanTidakHadir String?  @map("alasan_tidak_hadir") @db.VarChar(500)
+  absenAt       DateTime?   @map("absen_at")
   createdAt     DateTime    @default(now()) @map("created_at")
   updatedAt     DateTime    @updatedAt @map("updated_at")
   pendaftaran   Pendaftaran @relation(fields: [pendaftaranId], references: [id], onDelete: Cascade)

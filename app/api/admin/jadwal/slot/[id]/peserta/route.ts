@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { requireAdmin } from "@/lib/guard";
-import { STATUS_AKTIF } from "@/lib/jadwal";
+import { STATUS_MENGUNCI } from "@/lib/jadwal";
 import { ambilPesertaKonsultasi, kirimNotifikasiJadwal, pesanKursi } from "@/lib/jadwal-peserta";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const page = Math.max(1, parseInt(url.searchParams.get("page") ?? "1", 10) || 1);
 
     const where = {
-      jadwal: { none: { status: { in: [...STATUS_AKTIF] } } },
+      jadwal: { none: { status: { in: [...STATUS_MENGUNCI] } } },
       ...(search
         ? {
             OR: [
@@ -114,7 +114,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       }
 
       const aktif = await prisma.jadwalSesi.findFirst({
-        where: { pendaftaranId, status: { in: [...STATUS_AKTIF] } },
+        where: { pendaftaranId, status: { in: [...STATUS_MENGUNCI] } },
         select: { id: true },
       });
       if (aktif) {
@@ -128,6 +128,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         jam: slot.jam,
         kategori: slot.kategori,
         catatan: CATATAN_MANUAL,
+        olehAdmin: true,
       });
       if (!jadwal) {
         gagal.push({ id: peserta.id, nama: peserta.nama, alasan: "Slot penuh atau sudah lewat." });

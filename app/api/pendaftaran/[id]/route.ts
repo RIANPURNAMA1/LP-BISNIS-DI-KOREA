@@ -45,7 +45,16 @@ export async function GET(
     const jadwalSesi = await prisma.jadwalSesi.findMany({
       where: { pendaftaranId: id },
       orderBy: { createdAt: "desc" },
-      select: { id: true, tanggal: true, jam: true, status: true, catatan: true },
+      select: {
+        id: true,
+        tanggal: true,
+        jam: true,
+        status: true,
+        catatan: true,
+        kehadiran: true,
+        alasanTidakHadir: true,
+        absenAt: true,
+      },
     });
 
     const jadwal = pilihJadwal(jadwalSesi);
@@ -63,6 +72,7 @@ export async function GET(
         statusPeserta: hitungStatusPeserta({
           aksesAktifAt: data.aksesAktifAt,
           jadwalStatus: jadwal?.status,
+            kehadiran: jadwal?.kehadiran,
           waitingStatus: waiting?.status,
         }),
       },

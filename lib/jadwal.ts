@@ -1,5 +1,6 @@
 import prisma from "@/lib/db";
 import { KEY_VIDEO_MATERI, parseMateri, type VideoMateri } from "@/lib/video-materi";
+import { jadwalSudahMulai } from "@/lib/jadwal-format";
 
 // Kunci pengaturan (tabel `pengaturan`) untuk halaman peserta.
 export const KEY_VIDEO_URL = "peserta_video_url";
@@ -17,7 +18,14 @@ export const RANGE_HARI = 21;
 const HARI_AKTIF = new Set([1, 2, 3, 4, 5]);
 
 export const STATUS_AKTIF = ["menunggu", "dikonfirmasi"] as const;
-export const STATUS_JADWAL = ["menunggu", "dikonfirmasi", "selesai", "batal", "ditolak"] as const;
+/**
+ * Jadwal yang membuat peserta TIDAK boleh memilih jadwal baru: jadwal aktif, atau BP sudah diikuti (selesai = hadir).
+ * Peserta yang ditandai "tidak_hadir" saat absensi boleh memilih jadwal lain.
+ */
+export const STATUS_MENGUNCI = ["menunggu", "dikonfirmasi", "selesai"] as const;
+/** Waitinglist yang masih berjalan (bukan yang sudah ditambahkan ke slot / batal). */
+export const WAITING_AKTIF = ["menunggu", "diproses"] as const;
+export const STATUS_JADWAL = ["menunggu", "dikonfirmasi", "selesai", "batal", "ditolak", "tidak_hadir"] as const;
 export type StatusJadwal = (typeof STATUS_JADWAL)[number];
 
 export type KontenPeserta = {
@@ -191,7 +199,8 @@ export async function getSlotTersedia(kategori?: string | null): Promise<SlotTer
     hitung.set(prefix, (hitung.get(prefix) ?? 0) + 1);
   }
 
-  return slots.map((s) => {
+  // Slot yang jam BP-nya sudah dimulai otomatis tertutup (tidak ditawarkan ke peserta).
+  return slots.filter((s) => !jadwalSudahMulai(s.tanggal, s.jam)).map((s) => {
     const terisi = hitung.get(slotPrefix(s.tanggal, s.jam, s.kategori)) ?? 0;
     return {
       id: s.id,
@@ -206,8 +215,10 @@ export async function getSlotTersedia(kategori?: string | null): Promise<SlotTer
 }
 
 /** Cek apakah tanggal+jam termasuk slot fix kategori yang masih bisa dipilih. */
-export async function cariSlot(tanggal: string, jam: string, kategori?: string | null) {
+export async function cariSlot(tanggal: string, jam: string, kategori?: string | null, opts: { termasukSudahMulai?: boolean } = {}) {
   if (tanggal < wibToday()) return null;
+  // Peserta: slot tertutup tepat saat jam BP dimulai. Admin (tambah peserta manual) masih boleh di hari yang sama.
+  if (!opts.termasukSudahMulai && jadwalSudahMulai(tanggal, jam)) return null;
   const kat = normalKategori(kategori);
   return prisma.jadwalSlot.findFirst({
     where: { tanggal, jam, aktif: true, ...(kat ? { kategori: kat } : {}) },
@@ -219,8 +230,9 @@ export async function kursiTersedia(
   tanggal: string,
   jam: string,
   kategori?: string | null,
+  opts: { termasukSudahMulai?: boolean } = {},
 ): Promise<number[]> {
-  const slot = await cariSlot(tanggal, jam, kategori);
+  const slot = await cariSlot(tanggal, jam, kategori, opts);
   if (!slot) return [];
   const dipakai = await prisma.jadwalSesi.findMany({
     where: {

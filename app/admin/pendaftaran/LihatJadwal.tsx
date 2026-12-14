@@ -24,6 +24,7 @@ type Sesi = {
   jam: string;
   status: string;
   catatan: string | null;
+  kehadiran?: string;
   pendaftaran: {
     id: number;
     nama: string;
@@ -312,7 +313,7 @@ export default function LihatJadwal({ kategoriAwal = "" }: { kategoriAwal?: stri
                           <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
                             <span className="text-xs font-semibold text-slate-500">Status Peserta</span>
                             {(() => {
-                              const sp = STATUS_PESERTA[hitungStatusPeserta({ aksesAktifAt: d.aksesAktifAt, jadwalStatus: p.status })];
+                              const sp = STATUS_PESERTA[hitungStatusPeserta({ aksesAktifAt: d.aksesAktifAt, jadwalStatus: p.status, kehadiran: p.kehadiran })];
                               return (
                                 <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${sp.tone}`}>
                                   {sp.label}
