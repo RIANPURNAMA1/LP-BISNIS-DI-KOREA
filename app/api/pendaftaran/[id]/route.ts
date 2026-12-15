@@ -4,7 +4,8 @@ import prisma from "@/lib/db";
 import { parseTujuan } from "@/lib/validations";
 import { getStatusJoin } from "@/lib/statusJoin";
 import { pilihJadwal } from "@/lib/jadwal-format";
-import { hitungStatusPeserta } from "@/lib/status-peserta";
+import { hitungStatusPeserta, infoStatusPeserta } from "@/lib/status-peserta";
+import { ambilStatusKustom } from "@/lib/status-peserta-db";
 
 async function unauthorized() {
   return NextResponse.json(
@@ -63,18 +64,20 @@ export async function GET(
       select: { status: true },
     });
 
+    const statusPeserta = hitungStatusPeserta({
+      aksesAktifAt: data.aksesAktifAt,
+      jadwalStatus: jadwal?.status,
+      kehadiran: jadwal?.kehadiran,
+      waitingStatus: waiting?.status,
+    });
     return NextResponse.json({
       success: true,
       data: {
         ...data,
         tujuan: parseTujuan(data.tujuan),
         jadwal,
-        statusPeserta: hitungStatusPeserta({
-          aksesAktifAt: data.aksesAktifAt,
-          jadwalStatus: jadwal?.status,
-            kehadiran: jadwal?.kehadiran,
-          waitingStatus: waiting?.status,
-        }),
+        statusPeserta,
+        statusInfo: infoStatusPeserta(statusPeserta, data.statusManual, await ambilStatusKustom()),
       },
     });
   } catch (error) {

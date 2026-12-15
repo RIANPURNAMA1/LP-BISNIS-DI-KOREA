@@ -3,7 +3,8 @@ import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
 import { requireAdmin } from "@/lib/guard";
 import { pilihJadwal } from "@/lib/jadwal-format";
-import { hitungStatusPeserta } from "@/lib/status-peserta";
+import { hitungStatusPeserta, infoStatusPeserta } from "@/lib/status-peserta";
+import { ambilStatusKustom } from "@/lib/status-peserta-db";
 import { GRUP_FOLLOW_UP, followUpInfo, isFollowUpStatus, statusDalamGrup, type FollowUpGrup } from "@/lib/follow-up";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +60,7 @@ export async function GET(req: NextRequest) {
           posisiKonsultasi: true,
           aksesAktifAt: true,
           aksesVia: true,
+          statusManual: true,
           followUpStatus: true,
           followUpCatatan: true,
           followUpAt: true,
@@ -100,6 +102,7 @@ export async function GET(req: NextRequest) {
             waitingStatus: r.waitinglist?.status,
             kehadiran: jadwal?.kehadiran,
           }),
+          statusManual: r.statusManual,
         };
       }),
       total,

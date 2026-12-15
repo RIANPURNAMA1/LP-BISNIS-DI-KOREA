@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { hitungStatusPeserta, statusPesertaLabel } from "@/lib/status-peserta";
+import { hitungStatusPeserta, infoStatusPeserta } from "@/lib/status-peserta";
+import { ambilStatusKustom } from "@/lib/status-peserta-db";
 import { getStatusJoin, statusWhere } from "@/lib/statusJoin";
 import ExcelJS from "exceljs";
 import { requireAdmin } from "@/lib/guard";
@@ -155,6 +156,7 @@ export async function GET(req: NextRequest) {
       list.push(j);
       jadwalMap.set(j.pendaftaranId, list);
     }
+    const kustom = await ambilStatusKustom();
     const waitingRows = await prisma.waitinglist.findMany({
       where: { pendaftaranId: { in: data.map((r) => r.id) } },
       select: { pendaftaranId: true, status: true },
@@ -291,14 +293,16 @@ export async function GET(req: NextRequest) {
         row.sumber ?? "",
         row.createdAt,
         WILAYAH_LABEL[row.wilayah] ?? "",
-        statusPesertaLabel(
+        infoStatusPeserta(
           hitungStatusPeserta({
             aksesAktifAt: row.aksesAktifAt,
             jadwalStatus: jadwal?.status,
             kehadiran: jadwal?.kehadiran,
             waitingStatus: waitingMap.get(row.id),
           }),
-        ),
+          row.statusManual,
+          kustom,
+        ).label,
         progresText(row.videoSelesaiAt),
         row.posisiKonsultasi ? progresText(row.konsultasiAt) : "Belum",
         row.posisiKonsultasi

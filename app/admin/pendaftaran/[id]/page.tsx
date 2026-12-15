@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { STATUS_PESERTA, type StatusPesertaKey } from "@/lib/status-peserta";
+import { STATUS_PESERTA, infoStatusPeserta, type StatusInfo, type StatusPesertaKey } from "@/lib/status-peserta";
+import { PilihStatusPeserta, useStatusKustom } from "@/components/StatusPesertaManual";
 import { followUpInfo } from "@/lib/follow-up";
 import ResetPassword from "@/components/ResetPassword";
 import TautkanMember from "@/components/TautkanMember";
@@ -58,6 +59,8 @@ type Pendaftar = {
   pasporBerlakuSampai?: string | null;
   eventStatus?: string;
   statusPeserta?: StatusPesertaKey;
+  statusManual?: string | null;
+  statusInfo?: StatusInfo;
   followUpStatus?: string;
   followUpCatatan?: string | null;
   followUpAt?: string | null;
@@ -204,6 +207,7 @@ export default function PendaftaranDetail({ params }: { params: { id: string } }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const statusKustom = useStatusKustom();
 
   useEffect(() => {
     fetch(`/api/pendaftaran/${params.id}`)
@@ -614,15 +618,18 @@ export default function PendaftaranDetail({ params }: { params: { id: string } }
 
           <SectionCard icon={CalendarCheck} title="Status Peserta">
             <div className="py-4">
-              <span
-                className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${
-                  STATUS_PESERTA[data.statusPeserta ?? "leads"].tone
-                }`}
-              >
-                {STATUS_PESERTA[data.statusPeserta ?? "leads"].label}
-              </span>
+              <PilihStatusPeserta
+                id={data.id}
+                besar
+                info={data.statusInfo ?? infoStatusPeserta(data.statusPeserta ?? "leads", null, [])}
+                onUbah={(manual) =>
+                  setData((d) => d && { ...d, statusManual: manual, statusInfo: infoStatusPeserta(d.statusPeserta ?? "leads", manual, statusKustom) })
+                }
+              />
               <p className="mt-2 text-xs text-slate-500">
-                Otomatis: Leads → Join Program (udah bayar) → Waiting List BP / Jadwal BP → Hadir / Tidak Hadir BP.
+                {data.statusInfo?.manual
+                  ? `Diatur manual oleh admin. Status otomatis: ${STATUS_PESERTA[data.statusPeserta ?? "leads"].label} — pilih "Otomatis" untuk kembali mengikuti sistem.`
+                  : "Otomatis: Leads → Join Program (udah bayar) → Waiting List BP / Jadwal BP → Hadir / Tidak Hadir BP. Klik status untuk mengatur manual."}
               </p>
               {data.aksesAktifAt && (
                 <div className="mt-4 border-t border-slate-100 pt-3">

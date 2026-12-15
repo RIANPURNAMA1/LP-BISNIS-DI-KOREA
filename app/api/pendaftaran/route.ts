@@ -7,7 +7,8 @@ import { posisiWhere } from "@/lib/posisi";
 import { notifyPendaftaranBaru, notifyPesertaWa } from "@/lib/wa-notif";
 import { notifyPesertaTerdaftar } from "@/lib/email";
 import { pilihJadwal } from "@/lib/jadwal-format";
-import { hitungStatusPeserta } from "@/lib/status-peserta";
+import { hitungStatusPeserta, infoStatusPeserta } from "@/lib/status-peserta";
+import { ambilStatusKustom } from "@/lib/status-peserta-db";
 import { batasBayarDari, generateKodeBayar } from "@/lib/pembayaran";
 import { diLatar, kirimPendaftaranKeKatsm } from "@/lib/katsm-webhook";
 import { KATSM_REF_COOKIE, KATSM_VID_COOKIE, bersihkanRef, bersihkanVid } from "@/lib/katsm-ref";
@@ -228,22 +229,26 @@ export async function GET(req: NextRequest) {
       select: { pendaftaranId: true, status: true },
     });
     const waitingMap = new Map(waitingRows.map((w) => [w.pendaftaranId, w.status]));
+    const kustom = await ambilStatusKustom();
 
     return NextResponse.json({
       success: true,
       data: rows.map((d) => {
         // Jadwal aktif lebih diprioritaskan daripada jadwal lama yang dibatalkan.
         const jadwal = pilihJadwal(jadwalMap.get(d.id) ?? []);
+        const statusPeserta = hitungStatusPeserta({
+          aksesAktifAt: d.aksesAktifAt,
+          jadwalStatus: jadwal?.status,
+          kehadiran: jadwal?.kehadiran,
+          waitingStatus: waitingMap.get(d.id),
+        });
         return {
           ...d,
           tujuan: parseTujuan(d.tujuan),
           jadwal,
-          statusPeserta: hitungStatusPeserta({
-            aksesAktifAt: d.aksesAktifAt,
-            jadwalStatus: jadwal?.status,
-            kehadiran: jadwal?.kehadiran,
-            waitingStatus: waitingMap.get(d.id),
-          }),
+          statusPeserta,
+          // Status yang ditampilkan: manual (bila diatur admin) atau otomatis.
+          statusInfo: infoStatusPeserta(statusPeserta, d.statusManual, kustom),
         };
       }),
       total,

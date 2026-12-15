@@ -26,6 +26,7 @@ export async function GET() {
             kabupaten: true,
             desa: true,
             aksesAktifAt: true,
+            statusManual: true,
           },
         },
       },

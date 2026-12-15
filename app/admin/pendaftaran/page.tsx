@@ -1,7 +1,8 @@
 "use client";
 
 import { formatJadwal, STATUS_LABEL } from "@/lib/jadwal-format";
-import { STATUS_PESERTA, statusPesertaLabel, type StatusPesertaKey } from "@/lib/status-peserta";
+import { STATUS_PESERTA, infoStatusPeserta, type StatusInfo, type StatusPesertaKey } from "@/lib/status-peserta";
+import { KelolaStatusPeserta, PilihStatusPeserta, useStatusKustom } from "@/components/StatusPesertaManual";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import LihatJadwal from "./LihatJadwal";
 import { formatPosisi, POSISI_OPSI, posisiLabel } from "@/lib/posisi";
@@ -64,6 +65,8 @@ type PendaftarRow = {
   ijazahS1?: boolean;
   aksesAktifAt?: string | null;
   statusPeserta?: StatusPesertaKey;
+  statusManual?: string | null;
+  statusInfo?: StatusInfo;
   aksesVia?: string | null;
   jadwal?: JadwalRow | null;
   createdAt?: string;
@@ -233,7 +236,7 @@ const COLUMNS: { key: string; label: string; width: number; get: (r: PendaftarRo
   },
   { key: "status", label: "Pekerjaan", width: 130, get: (r) => r.status ?? "" },
   { key: "akses", label: "Akses", width: 130, get: (r) => (r.aksesAktifAt ? "Aktif" : "Terkunci") },
-  { key: "event", label: "Status Peserta", width: 170, get: (r) => statusPesertaLabel(r.statusPeserta) },
+  { key: "event", label: "Status Peserta", width: 190, get: (r) => r.statusInfo?.label ?? STATUS_PESERTA[r.statusPeserta ?? "leads"].label },
   { key: "ide", label: "Ide Bisnis", width: 220, get: (r) => r.ide ?? "" },
   { key: "pendapatan", label: "Personal Income", width: 150, get: (r) => r.pendapatan ?? "" },
   {
@@ -284,6 +287,7 @@ function PendaftaranList() {
   const [totalSudahBayar, setTotalSudahBayar] = useState(0);
   // ?tab= dari shortcut halaman lain (mis. /admin/jadwal → ?tab=jadwal&waktu=lewat&slot=12).
   const tabUrl = searchParams.get("tab");
+  const statusKustom = useStatusKustom();
   const [tab, setTab] = useState<Tab>(
     tabUrl && ["semua", "meeting", "waiting", "belum", "join", "jadwal"].includes(tabUrl) ? (tabUrl as Tab) : "semua",
   );
@@ -531,7 +535,7 @@ function PendaftaranList() {
         r.cerita,
         r.sumber,
         tanggalText,
-        statusPesertaLabel(r.statusPeserta),
+        r.statusInfo?.label ?? STATUS_PESERTA[r.statusPeserta ?? "leads"].label,
         formatWaktu(r.videoSelesaiAt) || "Belum",
         formatMeeting(r),
         formatPosisi(r.posisiKonsultasi) || "Belum",
@@ -952,6 +956,7 @@ function PendaftaranList() {
                 Unduh PDF ({akunBaru.length})
               </button>
             )}
+            <KelolaStatusPeserta onBerubah={() => fetchData()} />
             <button
               onClick={handleGenerateAkun}
               disabled={generating}
@@ -1208,14 +1213,22 @@ function PendaftaranList() {
                             </span>
                           );
                         } else if (c.key === "event") {
+                          // Status otomatis bisa ditimpa manual lewat dropdown.
+                          const otomatis = r.statusPeserta ?? "leads";
                           content = (
-                            <span
-                              className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                                STATUS_PESERTA[r.statusPeserta ?? "leads"].tone
-                              }`}
-                            >
-                              {text}
-                            </span>
+                            <PilihStatusPeserta
+                              id={r.id}
+                              info={r.statusInfo ?? infoStatusPeserta(otomatis, null, [])}
+                              onUbah={(manual) =>
+                                setData((list) =>
+                                  list.map((x) =>
+                                    x.id === r.id
+                                      ? { ...x, statusManual: manual, statusInfo: infoStatusPeserta(otomatis, manual, statusKustom) }
+                                      : x,
+                                  ),
+                                )
+                              }
+                            />
                           );
                         } else if (c.key === "status" && text) {
                           content = (

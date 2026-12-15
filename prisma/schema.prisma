@@ -77,6 +77,9 @@ model Pendaftaran {
   // Follow up admin untuk peserta yang sudah bayar. "" = belum dihubungi.
   // fu_1..3 | tidak_respon_1..3 | nomor_tidak_aktif | siap_bp
   followUpStatus  String    @default("") @map("follow_up_status") @db.VarChar(30)
+  /// Status peserta manual (menimpa status otomatis). NULL = otomatis; key bawaan atau "k<id>" (StatusPesertaKustom).
+  statusManual    String?   @map("status_manual") @db.VarChar(40)
+  statusManualAt  DateTime? @map("status_manual_at")
   followUpCatatan String?   @map("follow_up_catatan") @db.VarChar(500)
   followUpAt      DateTime? @map("follow_up_at")
   followUps   FollowUpLog[]
@@ -90,6 +93,7 @@ model Pendaftaran {
 
   @@index([katsmRef])
   @@index([followUpStatus])
+  @@index([statusManual])
   @@map("pendaftaran")
 }
 
@@ -407,4 +411,15 @@ model PermintaanFitur {
 
   @@index([status])
   @@map("permintaan_fitur")
+}
+
+/// Kategori status peserta tambahan buatan admin. Status otomatis (Leads, Join Program, dst.) ada di kode & terkunci.
+model StatusPesertaKustom {
+  id        Int      @id @default(autoincrement())
+  label     String   @db.VarChar(50)
+  warna     String   @default("slate") @db.VarChar(20)
+  urutan    Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("status_peserta_kustom")
 }

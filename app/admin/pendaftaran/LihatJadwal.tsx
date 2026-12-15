@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, Briefcase, CalendarDays, Loader2, Mail, MapPin, MessageCircle, Phone, RefreshCw, Settings2, Users } from "lucide-react";
-import { STATUS_PESERTA, hitungStatusPeserta } from "@/lib/status-peserta";
+import { hitungStatusPeserta, infoStatusPeserta } from "@/lib/status-peserta";
+import { useStatusKustom } from "@/components/StatusPesertaManual";
 import { formatTanggal, STATUS_LABEL } from "@/lib/jadwal-format";
 import { POSISI_OPSI, formatPosisi } from "@/lib/posisi";
 
@@ -37,6 +38,7 @@ type Sesi = {
     kabupaten: string;
     desa: string;
     aksesAktifAt: string | null;
+    statusManual?: string | null;
   };
 };
 
@@ -68,6 +70,7 @@ export default function LihatJadwal({
   const [kategori, setKategori] = useState(kategoriAwal);
   const [waktu, setWaktu] = useState<"mendatang" | "lewat">(waktuAwal);
   const [pilih, setPilih] = useState<number | null>(slotAwal);
+  const statusKustom = useStatusKustom();
   const slotAwalDipakai = useRef(false);
 
   const muat = useCallback(async () => {
@@ -333,9 +336,13 @@ export default function LihatJadwal({
                           <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
                             <span className="text-xs font-semibold text-slate-500">Status Peserta</span>
                             {(() => {
-                              const sp = STATUS_PESERTA[hitungStatusPeserta({ aksesAktifAt: d.aksesAktifAt, jadwalStatus: p.status, kehadiran: p.kehadiran })];
+                              const sp = infoStatusPeserta(
+                                hitungStatusPeserta({ aksesAktifAt: d.aksesAktifAt, jadwalStatus: p.status, kehadiran: p.kehadiran }),
+                                d.statusManual,
+                                statusKustom,
+                              );
                               return (
-                                <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${sp.tone}`}>
+                                <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${sp.tone}`} style={sp.style}>
                                   {sp.label}
                                 </span>
                               );

@@ -32,7 +32,8 @@ import {
   type FollowUpGrup,
   type FollowUpStatus,
 } from "@/lib/follow-up";
-import { STATUS_PESERTA, type StatusPesertaKey } from "@/lib/status-peserta";
+import { infoStatusPeserta, type StatusPesertaKey } from "@/lib/status-peserta";
+import { useStatusKustom } from "@/components/StatusPesertaManual";
 import { formatJadwal } from "@/lib/jadwal-format";
 
 type Row = {
@@ -50,6 +51,7 @@ type Row = {
   jumlahRiwayat: number;
   jadwal: { tanggal: string; jam: string } | null;
   statusPeserta: StatusPesertaKey;
+  statusManual?: string | null;
 };
 type Log = { id: number; status: string; catatan: string | null; oleh: string | null; createdAt: string };
 type Msg = { ok: boolean; text: string } | null;
@@ -96,6 +98,7 @@ function BadgeFU({ status }: { status: string }) {
 }
 
 export default function FollowUpPage() {
+  const statusKustom = useStatusKustom();
   const [rows, setRows] = useState<Row[]>([]);
   const [jumlah, setJumlah] = useState<Record<string, number>>({});
   const [total, setTotal] = useState(0);
@@ -299,7 +302,7 @@ export default function FollowUpPage() {
               <tbody className="divide-y divide-slate-100">
                 {rows.map((r) => {
                   const next = langkahBerikutnya(r.followUpStatus);
-                  const sp = STATUS_PESERTA[r.statusPeserta];
+                  const sp = infoStatusPeserta(r.statusPeserta, r.statusManual, statusKustom);
                   return (
                     <tr key={r.id} className="align-top hover:bg-slate-50/60">
                       <td className="px-4 py-3">
@@ -314,7 +317,7 @@ export default function FollowUpPage() {
                         {r.aksesVia && r.aksesVia !== "pembayaran" && <p className="text-[11px] capitalize text-slate-400">via {r.aksesVia}</p>}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${sp.tone}`}>{sp.label}</span>
+                        <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${sp.tone}`} style={sp.style}>{sp.label}</span>
                         {r.jadwal && <p className="mt-1 whitespace-nowrap text-[11px] text-slate-500">{formatJadwal(r.jadwal.tanggal, r.jadwal.jam)}</p>}
                       </td>
                       <td className="max-w-[260px] px-4 py-3">
