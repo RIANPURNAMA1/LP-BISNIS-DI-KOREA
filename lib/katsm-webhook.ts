@@ -93,6 +93,24 @@ export async function kirimPembayaranKeKatsm(pembayaranId: number): Promise<bool
   });
 }
 
+/**
+ * Akses diaktifkan manual oleh admin BDK → di KAT SM dianggap lunas (harga BDK), sehingga
+ * tracking member berubah jadi "Lunas" dan komisi member ikut masuk. Satu kali per aktivasi.
+ */
+export async function kirimAksesManualKeKatsm(pendaftaranId: number): Promise<boolean> {
+  const p = await prisma.pendaftaran.findUnique({
+    where: { id: pendaftaranId },
+    select: { id: true, katsmRef: true, aksesAktifAt: true, aksesVia: true },
+  });
+  if (!p?.katsmRef || !p.aksesAktifAt || p.aksesVia !== "manual") return false;
+  if (!(await kirimPendaftaranKeKatsm(p.id))) return false;
+  return kirim({
+    type: "payment.paid",
+    eventId: `bdk-manual-${p.id}-${p.aksesAktifAt.getTime()}`,
+    data: { external_id: externalId(p.id), amount: await getHarga(), method: "manual_admin" },
+  });
+}
+
 /** payment.refunded — pembayaran yang sudah dikonfirmasi dibatalkan: komisi di KAT SM dibalik. */
 export async function kirimPembatalanKeKatsm(pendaftaranId: number, alasan: string): Promise<boolean> {
   const p = await dataPendaftar(pendaftaranId);

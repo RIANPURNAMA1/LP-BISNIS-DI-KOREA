@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { requireAdmin } from "@/lib/guard";
 import { notifyAksesDiaktifkan } from "@/lib/email";
+import { kirimAksesManualKeKatsm } from "@/lib/katsm-webhook";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,10 @@ export async function POST(req: NextRequest) {
       // Email satu per satu di latar belakang; gagal kirim tidak memengaruhi aktivasi.
       void (async () => {
         for (const t of targets) await notifyAksesDiaktifkan({ nama: t.nama, email: t.email });
+      })();
+      // Peserta dari link member KAT SM: tandai lunas di KAT SM (tracking & komisi member).
+      void (async () => {
+        for (const t of targets) await kirimAksesManualKeKatsm(t.id).catch((e) => console.error("[katsm-webhook] akses manual", t.id, e));
       })();
     }
 

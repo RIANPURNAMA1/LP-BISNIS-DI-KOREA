@@ -4,8 +4,9 @@
  * supaya tetap terbawa saat calon peserta klik "Daftar" dan mengisi /daftar.
  * Aman dipakai di edge (middleware), server, maupun browser.
  */
-export const KATSM_REF_COOKIE = "katsm_ref";
-export const KATSM_VID_COOKIE = "katsm_vid";
+// Nama cookie beda dari cookie KAT SM (katsm_vid, katsm_sid): di localhost kedua app berbagi cookie.
+export const KATSM_REF_COOKIE = "bdk_katsm_ref";
+export const KATSM_VID_COOKIE = "bdk_katsm_vid";
 export const KATSM_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
 
 export const REF_RE = /^[A-Z0-9]{1,20}$/;
