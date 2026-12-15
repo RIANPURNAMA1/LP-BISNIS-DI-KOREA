@@ -6,6 +6,8 @@ const config: Config = {
   content: [
     "./app/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
+    // Kelas warna juga didefinisikan di lib/ (mis. status peserta, hasil BP).
+    "./lib/**/*.{ts,tsx}",
     "./node_modules/flowbite/**/*.js",
   ],
   theme: {

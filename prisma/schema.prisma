@@ -181,12 +181,17 @@ model JadwalSesi {
   kehadiran     String      @default("") @db.VarChar(20)
   alasanTidakHadir String?  @map("alasan_tidak_hadir") @db.VarChar(500)
   absenAt       DateTime?   @map("absen_at")
+  // Catatan hasil BP (diisi saat ditandai hadir): suhu minat cold|warm|hot, keterangan cepat (JSON array), catatan bebas
+  suhuMinat     String?     @map("suhu_minat") @db.VarChar(10)
+  hasilTags     Json?       @map("hasil_tags")
+  hasilCatatan  String?     @map("hasil_catatan") @db.Text
   createdAt     DateTime    @default(now()) @map("created_at")
   updatedAt     DateTime    @updatedAt @map("updated_at")
   pendaftaran   Pendaftaran @relation(fields: [pendaftaranId], references: [id], onDelete: Cascade)
 
   @@index([pendaftaranId])
   @@index([tanggal])
+  @@index([suhuMinat])
   @@map("jadwal_sesi")
 }
 

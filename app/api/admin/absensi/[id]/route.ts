@@ -37,6 +37,9 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
           kehadiran: x.kehadiran,
           alasanTidakHadir: x.alasanTidakHadir,
           absenAt: x.absenAt,
+          suhuMinat: x.suhuMinat,
+          hasilTags: Array.isArray(x.hasilTags) ? x.hasilTags : [],
+          hasilCatatan: x.hasilCatatan,
           pendaftaran: {
             id: x.pendaftaran.id,
             nama: x.pendaftaran.nama,

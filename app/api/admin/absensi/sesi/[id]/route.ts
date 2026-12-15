@@ -7,6 +7,8 @@ import { formatTanggal } from "@/lib/jadwal-format";
 import { notifyPesertaWaTidakHadirBp } from "@/lib/wa-notif";
 import { notifyTidakHadirBp } from "@/lib/email";
 import { KEHADIRAN, type Kehadiran } from "@/lib/status-peserta";
+import { HASIL_TAGS, isSuhu } from "@/lib/hasil-bp";
+import { Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +17,8 @@ const fail = (error: string, status = 400) =>
 
 /**
  * Simpan absensi satu peserta di jadwal BP.
- * PUT { kehadiran: "hadir" | "tidak_hadir" | "", alasan?: string }
- * - "hadir": alasan dikosongkan.
+ * PUT { kehadiran: "hadir" | "tidak_hadir" | "", alasan?: string, suhu?: "cold"|"warm"|"hot", tags?: string[], catatan?: string }
+ * - "hadir": alasan dikosongkan; catatan hasil BP (suhu minat, keterangan cepat, catatan) ikut disimpan.
  * - "tidak_hadir": alasan (keterangan kenapa tidak hadir) disimpan, opsional.
  * - "": batalkan absensi (kembali ke belum diabsen).
  */
@@ -30,6 +32,13 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
     const alasanMentah = typeof body?.alasan === "string" ? body.alasan.trim() : "";
     if (alasanMentah.length > 500) return fail("Keterangan maksimal 500 karakter.");
+    // Catatan hasil BP (hanya untuk hadir). Suhu boleh kosong untuk "Tandai semua hadir"; bisa dilengkapi belakangan.
+    const suhu = isSuhu(body?.suhu) ? body.suhu : null;
+    if (body?.suhu && !suhu) return fail("Suhu minat tidak valid.");
+    const tags = Array.isArray(body?.tags) ? (body.tags as unknown[]).filter((t): t is string => typeof t === "string" && HASIL_TAGS.includes(t)) : [];
+    const catatan = typeof body?.catatan === "string" ? body.catatan.trim() : "";
+    if (catatan.length > 2000) return fail("Catatan maksimal 2.000 karakter.");
+    const adaCatatan = body?.suhu !== undefined || body?.tags !== undefined || body?.catatan !== undefined;
 
     const sesi = await prisma.jadwalSesi.findUnique({
       where: { id },
@@ -55,15 +64,23 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         return fail(`Peserta sudah memilih jadwal BP baru (${lain.tanggal} ${lain.jam}). Batalkan jadwal baru itu dulu bila absensi ini mau diubah.`, 409);
     }
 
+    const hasil: Prisma.JadwalSesiUpdateInput =
+      kehadiran !== "hadir"
+        ? { suhuMinat: null, hasilTags: Prisma.DbNull, hasilCatatan: null }
+        : adaCatatan
+          ? { suhuMinat: suhu, hasilTags: tags as Prisma.InputJsonValue, hasilCatatan: catatan || null }
+          : {};
     const data = await prisma.jadwalSesi.update({
       where: { id },
       data: {
         status: statusBaru,
         kehadiran,
         alasanTidakHadir: kehadiran === "tidak_hadir" ? alasanMentah || null : null,
-        absenAt: kehadiran ? new Date() : null,
+        // Mengubah catatan peserta yang sudah hadir tidak menggeser waktu absen.
+        absenAt: !kehadiran ? null : sesi.kehadiran === kehadiran ? undefined : new Date(),
+        ...hasil,
       },
-      select: { id: true, kehadiran: true, alasanTidakHadir: true, absenAt: true },
+      select: { id: true, kehadiran: true, alasanTidakHadir: true, absenAt: true, suhuMinat: true, hasilTags: true, hasilCatatan: true },
     });
     // Baru saja ditandai tidak hadir → ajak peserta memilih jadwal BP lain (WA + email, di latar belakang).
     if (kehadiran === "tidak_hadir" && sesi.kehadiran !== "tidak_hadir") {
