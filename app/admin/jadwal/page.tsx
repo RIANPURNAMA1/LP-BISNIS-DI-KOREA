@@ -15,6 +15,7 @@ import {
   Users,
   UserCheck,
   ExternalLink,
+  ClipboardCheck,
 } from "lucide-react";
 import { formatTanggal, STATUS_LABEL } from "@/lib/jadwal-format";
 import { POSISI_OPSI, formatPosisi } from "@/lib/posisi";
@@ -225,13 +226,22 @@ export default function AdminJadwal() {
             bila semua slot penuh peserta masuk waitinglist.
           </p>
         </div>
-        {/* Shortcut ke Data Pendaftar → Business Presentation → Lihat jadwal (slot yang sudah lewat). */}
-        <Link
-          href="/admin/pendaftaran?tab=jadwal&waktu=lewat"
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#0052A4] px-4 text-sm font-semibold text-white hover:bg-[#004080]"
-        >
-          <UserCheck className="h-4 w-4" /> Peserta yang sudah ikut BP
-        </Link>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {/* Shortcut ke Data Pendaftar → Business Presentation → Lihat jadwal (slot yang sudah lewat). */}
+          <Link
+            href="/admin/pendaftaran?tab=jadwal&waktu=lewat"
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-[#0052A4] px-4 text-sm font-semibold text-white hover:bg-[#004080]"
+          >
+            <UserCheck className="h-4 w-4" /> Peserta yang sudah ikut BP
+          </Link>
+          {/* Shortcut ke halaman Absensi BP (tandai hadir / tidak hadir per slot). */}
+          <Link
+            href="/admin/absensi"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#0052A4]/30 bg-white px-4 text-sm font-semibold text-[#0052A4] hover:bg-[#0052A4]/5"
+          >
+            <ClipboardCheck className="h-4 w-4" /> Absensi BP
+          </Link>
+        </div>
       </header>
 
       {msg && (

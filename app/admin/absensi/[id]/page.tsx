@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
-  Mail,
   MessageCircle,
   RotateCcw,
   UserX,
@@ -40,6 +39,10 @@ type Msg = { ok: boolean; text: string } | null;
 
 /** Pilihan cepat keterangan tidak hadir (admin tetap bisa menulis sendiri). */
 const ALASAN_CEPAT = ["Sakit", "Ada urusan mendadak", "Tidak bisa dihubungi", "Lupa jadwal", "Kendala sinyal/teknis", "Minta jadwal ulang"];
+
+// Gaya sel tabel, sama dengan tabel Data Pendaftar (kotak-kotak, header abu).
+const TH = "whitespace-nowrap border-y border-r border-slate-200 bg-slate-100 px-3 py-3 font-medium";
+const TD = "whitespace-nowrap border-b border-r border-slate-200 px-3 py-3 group-hover:brightness-[0.98]";
 
 const waLink = (no: string) => `https://wa.me/${no.replace(/\D/g, "").replace(/^0/, "62")}`;
 
@@ -141,7 +144,7 @@ export default function AbsensiSlot() {
   const belum = peserta.length - hadir - tidakHadir;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="mx-auto max-w-6xl space-y-4">
       <Link href="/admin/absensi" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-[#0052A4]">
         <ArrowLeft className="h-4 w-4" /> Kembali ke daftar jadwal BP
       </Link>
@@ -185,7 +188,7 @@ export default function AbsensiSlot() {
                   type="button"
                   onClick={semuaHadir}
                   disabled={massal || belum === 0}
-                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   {massal ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                   Tandai semua hadir{belum > 0 ? ` (${belum})` : ""}
@@ -211,147 +214,159 @@ export default function AbsensiSlot() {
                 Belum ada peserta di jadwal BP ini.
               </div>
             ) : (
-              <ul className="space-y-2.5">
-                {peserta.map((p, i) => {
-                  const d = p.pendaftaran;
-                  const busy = simpan === p.sesiId || massal;
-                  const isHadir = p.kehadiran === "hadir";
-                  const isTidak = p.kehadiran === "tidak_hadir";
-                  const sedangIsiAlasan = draf[p.sesiId] !== undefined;
-                  const alasan = draf[p.sesiId] ?? p.alasanTidakHadir ?? "";
-                  return (
-                    <li
-                      key={p.sesiId}
-                      className={`rounded-xl bg-white p-4 shadow-sm ring-1 transition ${
-                        isHadir ? "ring-emerald-300" : isTidak ? "ring-rose-200" : "ring-slate-200/70"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-start gap-3">
-                        {/* Ceklis hadir */}
-                        <button
-                          type="button"
-                          role="checkbox"
-                          aria-checked={isHadir}
-                          aria-label={`Hadir: ${d.nama}`}
-                          disabled={busy}
-                          onClick={() => ubah(p, isHadir ? "" : "hadir")}
-                          className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md border-2 transition disabled:opacity-60 ${
-                            isHadir ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 bg-white text-transparent hover:border-emerald-500"
-                          }`}
-                        >
-                          {simpan === p.sesiId ? <Loader2 className="h-4 w-4 animate-spin text-slate-400" /> : <Check className="h-4 w-4" strokeWidth={3} />}
-                        </button>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Link href={`/admin/pendaftaran/${d.id}`} className="font-semibold text-slate-900 hover:text-[#0052A4] hover:underline">
-                              {i + 1}. {d.nama}
-                            </Link>
-                            {isHadir && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white">Hadir BP</span>}
-                            {isTidak && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Tidak Hadir BP</span>}
-                            {!p.kehadiran && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Belum diabsen</span>}
-                          </div>
-                          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-slate-500">
-                            <a href={waLink(d.whatsapp)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-emerald-600">
-                              <MessageCircle className="h-3.5 w-3.5" /> {d.whatsapp}
-                            </a>
-                            {d.email && (
-                              <span className="inline-flex items-center gap-1">
-                                <Mail className="h-3.5 w-3.5" /> {d.email}
-                              </span>
-                            )}
-                          </div>
-                          {p.absenAt && (
-                            <p className="mt-1 text-[11px] text-slate-400">
-                              Diabsen {new Date(p.absenAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex shrink-0 gap-1.5">
-                          {!isTidak && (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => setDraf((m) => ({ ...m, [p.sesiId]: m[p.sesiId] ?? "" }))}
-                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60"
-                            >
-                              <UserX className="h-3.5 w-3.5" /> Tidak hadir
-                            </button>
-                          )}
-                          {p.kehadiran && (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => ubah(p, "")}
-                              title="Batalkan absen"
-                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
-                            >
-                              <RotateCcw className="h-3.5 w-3.5" /> Reset
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Keterangan tidak hadir */}
-                      {(isTidak || sedangIsiAlasan) && (
-                        <div className="mt-3 rounded-lg bg-rose-50/60 p-3 ring-1 ring-rose-100">
-                          <label htmlFor={`alasan-${p.sesiId}`} className="text-xs font-semibold text-rose-800">
-                            Keterangan kenapa tidak hadir
-                          </label>
-                          <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            {ALASAN_CEPAT.map((a) => (
+              // Tabel kotak-kotak (gaya tabel Data Pendaftar); geser ke samping di HP, kolom Aksi menempel di kanan.
+              <div className="overflow-x-auto rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-200/70 sm:p-3">
+                <table className="w-full min-w-[920px] border-separate border-spacing-0 text-left text-[13px]">
+                  <thead>
+                    <tr className="text-xs font-medium text-slate-500">
+                      <th className={`${TH} w-14 rounded-l-lg border-l text-center`}>Hadir</th>
+                      <th className={`${TH} w-10`}>#</th>
+                      <th className={TH}>Nama</th>
+                      <th className={TH}>WhatsApp</th>
+                      <th className={TH}>Email</th>
+                      <th className={TH}>Status absen</th>
+                      <th className={TH}>Keterangan</th>
+                      <th className={TH}>Diabsen</th>
+                      <th className={`${TH} sticky right-0 z-10 rounded-r-lg border-l text-right`}>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {peserta.map((p, i) => {
+                      const d = p.pendaftaran;
+                      const busy = simpan === p.sesiId || massal;
+                      const isHadir = p.kehadiran === "hadir";
+                      const isTidak = p.kehadiran === "tidak_hadir";
+                      const sedangIsiAlasan = draf[p.sesiId] !== undefined;
+                      const alasan = draf[p.sesiId] ?? p.alasanTidakHadir ?? "";
+                      const bg = isHadir ? "bg-emerald-50/40" : isTidak ? "bg-rose-50/40" : "bg-white";
+                      const bgSolid = isHadir ? "bg-[#f3fbf7]" : isTidak ? "bg-[#fef6f7]" : "bg-white"; // kolom sticky harus tidak transparan
+                      return (
+                        <Fragment key={p.sesiId}>
+                          <tr className="group">
+                            <td className={`${TD} ${bg} border-l text-center`}>
                               <button
-                                key={a}
                                 type="button"
-                                onClick={() => setDraf((m) => ({ ...m, [p.sesiId]: a }))}
-                                className={`rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 transition ${
-                                  alasan === a ? "bg-rose-600 text-white ring-rose-600" : "bg-white text-rose-700 ring-rose-200 hover:bg-rose-50"
+                                role="checkbox"
+                                aria-checked={isHadir}
+                                aria-label={`Hadir: ${d.nama}`}
+                                disabled={busy}
+                                onClick={() => ubah(p, isHadir ? "" : "hadir")}
+                                className={`inline-grid h-7 w-7 place-items-center rounded-md border-2 align-middle transition disabled:opacity-60 ${
+                                  isHadir ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 bg-white text-transparent hover:border-emerald-500"
                                 }`}
                               >
-                                {a}
+                                {simpan === p.sesiId ? <Loader2 className="h-4 w-4 animate-spin text-slate-400" /> : <Check className="h-4 w-4" strokeWidth={3} />}
                               </button>
-                            ))}
-                          </div>
-                          <textarea
-                            id={`alasan-${p.sesiId}`}
-                            value={alasan}
-                            maxLength={500}
-                            onChange={(e) => setDraf((m) => ({ ...m, [p.sesiId]: e.target.value }))}
-                            placeholder="Tulis keterangan, mis. izin karena sakit / tidak bisa dihubungi..."
-                            className="mt-2 min-h-[64px] w-full rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100"
-                          />
-                          {(sedangIsiAlasan || !isTidak) && (
-                            <div className="mt-2 flex justify-end gap-2">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setDraf((m) => {
-                                    const n = { ...m };
-                                    delete n[p.sesiId];
-                                    return n;
-                                  })
-                                }
-                                className="h-8 rounded-lg px-3 text-xs font-semibold text-slate-500 hover:bg-white"
-                              >
-                                Batal
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => ubah(p, "tidak_hadir", alasan)}
-                                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-rose-600 px-3 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
-                              >
-                                {simpan === p.sesiId && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Simpan tidak hadir
-                              </button>
-                            </div>
+                            </td>
+                            <td className={`${TD} ${bg} text-slate-400`}>{i + 1}</td>
+                            <td className={`${TD} ${bg} font-medium`}>
+                              <Link href={`/admin/pendaftaran/${d.id}`} className="text-slate-900 hover:text-[#0052A4] hover:underline">{d.nama}</Link>
+                            </td>
+                            <td className={`${TD} ${bg}`}>
+                              <a href={waLink(d.whatsapp)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-xs text-slate-600 hover:text-emerald-600">
+                                <MessageCircle className="h-3.5 w-3.5" /> {d.whatsapp}
+                              </a>
+                            </td>
+                            <td className={`${TD} ${bg} max-w-[220px] truncate text-slate-600`} title={d.email}>{d.email || "-"}</td>
+                            <td className={`${TD} ${bg}`}>
+                              {isHadir && <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">Hadir BP</span>}
+                              {isTidak && <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">Tidak Hadir BP</span>}
+                              {!p.kehadiran && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">Belum diabsen</span>}
+                            </td>
+                            <td className={`${TD} ${bg} max-w-[240px] truncate text-xs text-slate-600`} title={p.alasanTidakHadir ?? ""}>
+                              {isTidak ? p.alasanTidakHadir || <span className="text-slate-400">Belum diisi</span> : "-"}
+                            </td>
+                            <td className={`${TD} ${bg} text-xs text-slate-500`}>
+                              {p.absenAt ? new Date(p.absenAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "-"}
+                            </td>
+                            <td className={`${TD} ${bgSolid} sticky right-0 z-[1] border-l text-right`}>
+                              <div className="flex justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => setDraf((m) => ({ ...m, [p.sesiId]: m[p.sesiId] ?? p.alasanTidakHadir ?? "" }))}
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+                                >
+                                  <UserX className="h-3.5 w-3.5" /> {isTidak ? "Ubah ket." : "Tidak hadir"}
+                                </button>
+                                {p.kehadiran && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => ubah(p, "")}
+                                    title="Batalkan absen"
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+                                  >
+                                    <RotateCcw className="h-3.5 w-3.5" /> Reset
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+
+                          {/* Baris isian keterangan tidak hadir */}
+                          {sedangIsiAlasan && (
+                            <tr>
+                              <td colSpan={9} className="border-b border-l border-r border-slate-200 bg-rose-50/60 px-3 py-3">
+                                <div className="sticky left-0 max-w-[calc(100vw-4rem)] sm:max-w-2xl">
+                                  <label htmlFor={`alasan-${p.sesiId}`} className="text-xs font-semibold text-rose-800">
+                                    Keterangan kenapa {d.nama} tidak hadir
+                                  </label>
+                                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                    {ALASAN_CEPAT.map((a) => (
+                                      <button
+                                        key={a}
+                                        type="button"
+                                        onClick={() => setDraf((m) => ({ ...m, [p.sesiId]: a }))}
+                                        className={`rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 transition ${
+                                          alasan === a ? "bg-rose-600 text-white ring-rose-600" : "bg-white text-rose-700 ring-rose-200 hover:bg-rose-50"
+                                        }`}
+                                      >
+                                        {a}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <textarea
+                                    id={`alasan-${p.sesiId}`}
+                                    value={alasan}
+                                    maxLength={500}
+                                    onChange={(e) => setDraf((m) => ({ ...m, [p.sesiId]: e.target.value }))}
+                                    placeholder="Tulis keterangan, mis. izin karena sakit / tidak bisa dihubungi..."
+                                    className="mt-2 min-h-[64px] w-full rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100"
+                                  />
+                                  <div className="mt-2 flex justify-end gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setDraf((m) => {
+                                          const n = { ...m };
+                                          delete n[p.sesiId];
+                                          return n;
+                                        })
+                                      }
+                                      className="h-8 rounded-lg px-3 text-xs font-semibold text-slate-500 hover:bg-white"
+                                    >
+                                      Batal
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => ubah(p, "tidak_hadir", alasan)}
+                                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-rose-600 px-3 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                                    >
+                                      {simpan === p.sesiId && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Simpan tidak hadir
+                                    </button>
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
                           )}
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
           </>
         )
