@@ -282,7 +282,13 @@ function PendaftaranList() {
   const [totalMeeting, setTotalMeeting] = useState(0);
   const [totalBelumBayar, setTotalBelumBayar] = useState(0);
   const [totalSudahBayar, setTotalSudahBayar] = useState(0);
-  const [tab, setTab] = useState<Tab>("semua");
+  // ?tab= dari shortcut halaman lain (mis. /admin/jadwal → ?tab=jadwal&waktu=lewat&slot=12).
+  const tabUrl = searchParams.get("tab");
+  const [tab, setTab] = useState<Tab>(
+    tabUrl && ["semua", "meeting", "waiting", "belum", "join", "jadwal"].includes(tabUrl) ? (tabUrl as Tab) : "semua",
+  );
+  const slotUrl = Number(searchParams.get("slot")) || null;
+  const waktuUrl = searchParams.get("waktu") === "lewat" ? "lewat" : "mendatang";
   const [waiting, setWaiting] = useState<WaitingRow[]>([]);
   const [loadingWaiting, setLoadingWaiting] = useState(false);
   const [page, setPage] = useState(1);
@@ -854,7 +860,7 @@ function PendaftaranList() {
         )}
       </div>
 
-      {tab === "jadwal" && <LihatJadwal kategoriAwal={kategoriFilter} />}
+      {tab === "jadwal" && <LihatJadwal kategoriAwal={kategoriFilter} waktuAwal={waktuUrl} slotAwal={slotUrl} />}
 
       {/* Tetap terpasang (disembunyikan) saat mode Lihat jadwal agar perhitungan tinggi tabel tidak hilang. */}
       <div

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   CalendarDays,
@@ -12,6 +13,8 @@ import {
   Power,
   Trash2,
   Users,
+  UserCheck,
+  ExternalLink,
 } from "lucide-react";
 import { formatTanggal, STATUS_LABEL } from "@/lib/jadwal-format";
 import { POSISI_OPSI, formatPosisi } from "@/lib/posisi";
@@ -214,12 +217,21 @@ export default function AdminJadwal() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <header>
-        <h1 className="text-base font-bold text-slate-900">Jadwal Business Presentation</h1>
-        <p className="mt-0.5 text-sm text-slate-500">
-          Atur slot jadwal tiap kategori A–D. Jadwal yang dipilih peserta langsung dikonfirmasi, dan
-          bila semua slot penuh peserta masuk waitinglist.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-base font-bold text-slate-900">Jadwal Business Presentation</h1>
+          <p className="mt-0.5 text-sm text-slate-500">
+            Atur slot jadwal tiap kategori A–D. Jadwal yang dipilih peserta langsung dikonfirmasi, dan
+            bila semua slot penuh peserta masuk waitinglist.
+          </p>
+        </div>
+        {/* Shortcut ke Data Pendaftar → Business Presentation → Lihat jadwal (slot yang sudah lewat). */}
+        <Link
+          href="/admin/pendaftaran?tab=jadwal&waktu=lewat"
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#0052A4] px-4 text-sm font-semibold text-white hover:bg-[#004080]"
+        >
+          <UserCheck className="h-4 w-4" /> Peserta yang sudah ikut BP
+        </Link>
       </header>
 
       {msg && (
@@ -450,6 +462,14 @@ export default function AdminJadwal() {
                                   className={`h-3.5 w-3.5 transition-transform ${lihat === s.id ? "rotate-180" : ""}`}
                                 />
                               </button>
+                              <Link
+                                href={`/admin/pendaftaran?tab=jadwal&slot=${s.id}`}
+                                aria-label="Buka peserta slot ini di Data Pendaftar"
+                                title="Buka di Data Pendaftar"
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+                              >
+                                <ExternalLink className="h-4 w-4" />
+                              </Link>
                               <button
                                 onClick={() => mulaiEdit(s)}
                                 aria-label="Ubah slot"

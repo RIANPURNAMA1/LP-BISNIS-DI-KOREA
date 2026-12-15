@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, Briefcase, CalendarDays, Loader2, Mail, MapPin, MessageCircle, Phone, RefreshCw, Settings2, Users } from "lucide-react";
 import { STATUS_PESERTA, hitungStatusPeserta } from "@/lib/status-peserta";
@@ -51,14 +51,24 @@ const waLink = (no: string) => {
  * Tab "Lihat jadwal" di Data Pendaftar: daftar slot Business Presentation (sama dengan /admin/jadwal),
  * klik slot untuk melihat peserta yang terdaftar di slot tersebut.
  */
-export default function LihatJadwal({ kategoriAwal = "" }: { kategoriAwal?: string }) {
+export default function LihatJadwal({
+  kategoriAwal = "",
+  waktuAwal = "mendatang",
+  slotAwal = null,
+}: {
+  kategoriAwal?: string;
+  waktuAwal?: "mendatang" | "lewat";
+  /** Dari shortcut di /admin/jadwal: slot yang langsung dibuka. */
+  slotAwal?: number | null;
+}) {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [sesi, setSesi] = useState<Sesi[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [kategori, setKategori] = useState(kategoriAwal);
-  const [waktu, setWaktu] = useState<"mendatang" | "lewat">("mendatang");
-  const [pilih, setPilih] = useState<number | null>(null);
+  const [waktu, setWaktu] = useState<"mendatang" | "lewat">(waktuAwal);
+  const [pilih, setPilih] = useState<number | null>(slotAwal);
+  const slotAwalDipakai = useRef(false);
 
   const muat = useCallback(async () => {
     setLoading(true);
@@ -73,12 +83,22 @@ export default function LihatJadwal({ kategoriAwal = "" }: { kategoriAwal?: stri
       if (!a.ok || !b.ok || !ja.success || !jb.success) throw new Error(ja.error || jb.error);
       setSlots(ja.data);
       setSesi(jb.data);
+      // Shortcut ke slot tertentu: buka tab waktu & kategori yang memuat slot itu (sekali saja).
+      if (slotAwal && !slotAwalDipakai.current) {
+        slotAwalDipakai.current = true;
+        const s = (ja.data as Slot[]).find((x) => x.id === slotAwal);
+        if (s) {
+          setWaktu(s.tanggal < hariIniWib() ? "lewat" : "mendatang");
+          setKategori((k) => (k && k !== s.kategori ? s.kategori : k));
+          setPilih(s.id);
+        }
+      }
     } catch {
       setError("Gagal memuat data jadwal.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [slotAwal]);
 
   useEffect(() => {
     muat();
