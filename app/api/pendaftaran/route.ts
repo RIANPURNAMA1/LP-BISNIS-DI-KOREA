@@ -10,6 +10,7 @@ import { pilihJadwal } from "@/lib/jadwal-format";
 import { hitungStatusPeserta } from "@/lib/status-peserta";
 import { batasBayarDari, generateKodeBayar } from "@/lib/pembayaran";
 import { diLatar, kirimPendaftaranKeKatsm } from "@/lib/katsm-webhook";
+import { KATSM_REF_COOKIE, KATSM_VID_COOKIE, bersihkanRef, bersihkanVid } from "@/lib/katsm-ref";
 import {
   pendaftaranSchema,
   listQuerySchema,
@@ -51,7 +52,11 @@ export async function POST(req: NextRequest) {
     }
 
     // Simpan ke database via Prisma (password disimpan sebagai hash).
-    const { password, katsmRef, katsmVid, katsmSource, visaBerlakuSampai, pasporBerlakuSampai, ...data } = result.data;
+    const { password, katsmRef: refBody, katsmVid: vidBody, katsmSource, visaBerlakuSampai, pasporBerlakuSampai, ...data } = result.data;
+    // Cadangan: bila form tidak mengirim kode ref, pakai cookie dari link affiliate (lihat middleware).
+    const refCookie = bersihkanRef(req.cookies.get(KATSM_REF_COOKIE)?.value);
+    const katsmRef = refBody ?? refCookie ?? undefined;
+    const katsmVid = refBody ? vidBody : refCookie ? (bersihkanVid(req.cookies.get(KATSM_VID_COOKIE)?.value) ?? undefined) : undefined;
     const daftarPada = new Date();
     const kodeBayar = await generateKodeBayar();
     const pendaftaran = await prisma.pendaftaran.create({

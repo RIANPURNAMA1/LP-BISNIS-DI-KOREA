@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import DaftarPage from "@/components/DaftarPage";
+import { KATSM_REF_COOKIE, KATSM_VID_COOKIE, bacaCookie, bersihkanRef, bersihkanVid } from "@/lib/katsm-ref";
 import { RegistrationFieldError } from "@/components/DaftarPage";
 import type {
   RegistrationPayload,
@@ -12,21 +13,26 @@ import type {
 
 function FormDaftar() {
   const sp = useSearchParams();
-  const ref = (sp.get("ref") ?? "").trim().toUpperCase();
-  const vid = (sp.get("vid") ?? "").trim().toLowerCase();
   const source = (sp.get("utm_source") ?? "").trim().slice(0, 100);
-  const refValid = /^[A-Z0-9]{1,20}$/.test(ref);
+  // Kode referral: dari URL (?ref=) atau cookie yang disimpan saat calon peserta mendarat lewat link affiliate.
+  const [ref, setRef] = useState<string | null>(null);
+  const [vid, setVid] = useState<string | null>(null);
+  useEffect(() => {
+    const dariUrl = bersihkanRef(sp.get("ref"));
+    setRef(dariUrl ?? bersihkanRef(bacaCookie(KATSM_REF_COOKIE)));
+    setVid(dariUrl ? bersihkanVid(sp.get("vid")) : bersihkanVid(bacaCookie(KATSM_VID_COOKIE)));
+  }, [sp]);
   const [rek, setRek] = useState<{ name: string; code: string } | null>(null);
 
   useEffect(() => {
-    if (!refValid) return;
+    if (!ref) return;
     let off = false;
     fetch(`/api/katsm/affiliate?ref=${ref}`)
       .then((r) => r.json())
       .then((j) => { if (!off && j.found) setRek({ name: j.name, code: j.code }); })
       .catch(() => {});
     return () => { off = true; };
-  }, [ref, refValid]);
+  }, [ref]);
 
   async function handleSubmit(
     data: RegistrationPayload,
@@ -36,9 +42,10 @@ function FormDaftar() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...data,
-        ...(rek ? { katsmRef: rek.code } : {}),
-        ...(rek && /^[a-f0-9]{1,64}$/.test(vid) ? { katsmVid: vid } : {}),
-        ...(rek && source ? { katsmSource: source } : {}),
+        // Kode ref tetap dikirim walau pengecekan nama member gagal/lambat; KAT SM memvalidasi ulang.
+        ...(ref ? { katsmRef: rek?.code ?? ref } : {}),
+        ...(ref && vid ? { katsmVid: vid } : {}),
+        ...(ref && source ? { katsmSource: source } : {}),
       }),
     });
     if (!res.ok) {

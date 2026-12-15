@@ -6,6 +6,7 @@ import Link from "next/link";
 import { STATUS_PESERTA, type StatusPesertaKey } from "@/lib/status-peserta";
 import { followUpInfo } from "@/lib/follow-up";
 import ResetPassword from "@/components/ResetPassword";
+import TautkanMember from "@/components/TautkanMember";
 import AksesPeserta from "@/components/AksesPeserta";
 import { formatJadwal, STATUS_LABEL } from "@/lib/jadwal-format";
 import { formatPosisi } from "@/lib/posisi";
@@ -33,6 +34,7 @@ import {
 
 type Pendaftar = {
   id: number;
+  katsmRef?: string | null;
   nama: string;
   whatsapp: string;
   email: string;
@@ -305,6 +307,8 @@ export default function PendaftaranDetail({ params }: { params: { id: string } }
       />
 
       <ResetPassword id={data.id} />
+
+      <TautkanMember id={data.id} katsmRef={data.katsmRef ?? null} />
 
       {/* Profile Header */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
