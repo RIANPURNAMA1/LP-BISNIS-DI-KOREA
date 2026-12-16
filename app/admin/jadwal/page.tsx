@@ -16,6 +16,12 @@ import {
   UserCheck,
   ExternalLink,
   ClipboardCheck,
+  Video,
+  MapPin,
+  Navigation,
+  Globe,
+  Copy,
+  Check,
 } from "lucide-react";
 import { formatTanggal, STATUS_LABEL } from "@/lib/jadwal-format";
 import { POSISI_OPSI, formatPosisi } from "@/lib/posisi";
@@ -32,7 +38,31 @@ type Slot = {
   sisa: number;
   /** Jam BP sudah dimulai: otomatis tertutup, tidak bisa dipilih peserta. */
   selesai?: boolean;
+  /** online (Zoom) | offline (tatap muka). */
+  metode?: string;
+  /** Link Zoom meeting BP untuk slot online (opsional). */
+  zoomLink?: string | null;
+  lokasiNama?: string | null;
+  lokasiAlamat?: string | null;
+  mapsLink?: string | null;
 };
+type Metode = "online" | "offline";
+type MetodeForm = { metode: Metode; zoomLink: string; lokasiNama: string; lokasiAlamat: string; mapsLink: string };
+const METODE_KOSONG: MetodeForm = { metode: "online", zoomLink: "", lokasiNama: "", lokasiAlamat: "", mapsLink: "" };
+const metodeDariSlot = (s: Slot): MetodeForm => ({
+  metode: s.metode === "offline" ? "offline" : "online",
+  zoomLink: s.zoomLink ?? "",
+  lokasiNama: s.lokasiNama ?? "",
+  lokasiAlamat: s.lokasiAlamat ?? "",
+  mapsLink: s.mapsLink ?? "",
+});
+const metodePayload = (m: MetodeForm) => ({
+  metode: m.metode,
+  zoomLink: m.zoomLink.trim(),
+  lokasiNama: m.lokasiNama.trim(),
+  lokasiAlamat: m.lokasiAlamat.trim(),
+  mapsLink: m.mapsLink.trim(),
+});
 type Peserta = {
   id: number;
   tanggal: string;
@@ -76,11 +106,14 @@ export default function AdminJadwal() {
   const [tanggal, setTanggal] = useState("");
   const [jam, setJam] = useState("09:00");
   const [kuota, setKuota] = useState(5);
+  const [metodeBaru, setMetodeBaru] = useState<MetodeForm>(METODE_KOSONG);
   const [editId, setEditId] = useState<number | null>(null);
   const [editKategori, setEditKategori] = useState("A");
   const [editTanggal, setEditTanggal] = useState("");
   const [editJam, setEditJam] = useState("");
   const [editKuota, setEditKuota] = useState(5);
+  const [editMetode, setEditMetode] = useState<MetodeForm>(METODE_KOSONG);
+  const [disalin, setDisalin] = useState<number | null>(null);
   const [lihat, setLihat] = useState<number | null>(null);
   const [tab, setTab] = useState<"slot" | "waiting">("slot");
   const [filterKat, setFilterKat] = useState("semua");
@@ -119,11 +152,13 @@ export default function AdminJadwal() {
       const res = await fetch("/api/admin/jadwal/slot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kategori, tanggal, jam, kuota }),
+        body: JSON.stringify({ kategori, tanggal, jam, kuota, ...metodePayload(metodeBaru) }),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok) throw new Error(json?.error || "Slot belum tersimpan.");
       setTanggal("");
+      // Metode & lokasi dipertahankan agar mudah menambah beberapa slot di tempat yang sama; link Zoom dikosongkan.
+      setMetodeBaru((m) => ({ ...m, zoomLink: "" }));
       setMsg({ ok: true, text: "Slot berhasil ditambahkan. Peserta bisa memilih jadwal ini." });
       await load();
     } catch (e) {
@@ -139,6 +174,7 @@ export default function AdminJadwal() {
     setEditTanggal(s.tanggal);
     setEditJam(s.jam);
     setEditKuota(s.kuota);
+    setEditMetode(metodeDariSlot(s));
     setMsg(null);
   }
 
@@ -156,6 +192,7 @@ export default function AdminJadwal() {
           tanggal: editTanggal,
           jam: editJam,
           kuota: editKuota,
+          ...metodePayload(editMetode),
         }),
       });
       const json = await res.json().catch(() => null);
@@ -207,6 +244,17 @@ export default function AdminJadwal() {
       setMsg({ ok: false, text: e instanceof Error ? e.message : "Slot belum dihapus." });
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function salinZoom(s: Slot) {
+    if (!s.zoomLink) return;
+    try {
+      await navigator.clipboard.writeText(s.zoomLink);
+      setDisalin(s.id);
+      setTimeout(() => setDisalin((x) => (x === s.id ? null : x)), 1800);
+    } catch {
+      setMsg({ ok: false, text: "Gagal menyalin link. Salin manual lewat tombol ubah." });
     }
   }
 
@@ -342,7 +390,10 @@ export default function AdminJadwal() {
                 </button>
               </div>
             </div>
-            <p className="mt-2 text-[11px] text-slate-500">Kuota bawaan 5 peserta per slot.</p>
+            <MetodeFields value={metodeBaru} onChange={setMetodeBaru} className="mt-4" />
+            <p className="mt-2 text-[11px] text-slate-500">
+              Kuota bawaan 5 peserta per slot. Link Zoom bisa diisi sekarang atau nanti lewat tombol ubah.
+            </p>
           </form>
 
           {/* Daftar slot */}
@@ -415,6 +466,11 @@ export default function AdminJadwal() {
                             onChange={(e) => setEditKuota(Number(e.target.value))}
                             className={input}
                           />
+                          <MetodeFields
+                            value={editMetode}
+                            onChange={setEditMetode}
+                            className="col-span-2 md:order-last md:col-span-5"
+                          />
                           <div className="col-span-2 flex gap-2 md:col-span-1">
                             <button type="submit" disabled={saving} className={primary}>
                               Simpan
@@ -435,8 +491,17 @@ export default function AdminJadwal() {
                             </span>
 
                             <div className="min-w-[10rem] flex-1">
-                              <p className="text-sm font-semibold text-slate-900">
+                              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-slate-900">
                                 {formatTanggal(s.tanggal)} · {s.jam} WIB
+                                {s.metode === "offline" ? (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-orange-700 ring-1 ring-orange-200">
+                                    <MapPin className="h-3 w-3" /> Offline
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#2D8CFF]/10 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-[#1a6fd6] ring-1 ring-[#2D8CFF]/20">
+                                    <Video className="h-3 w-3" /> Online
+                                  </span>
+                                )}
                               </p>
                               <div className="mt-1.5 flex items-center gap-2">
                                 <div className="h-1.5 w-28 overflow-hidden rounded-full bg-slate-200">
@@ -511,6 +576,58 @@ export default function AdminJadwal() {
                                 <Trash2 className="h-4 w-4" />
                               </button>
                             </div>
+                          </div>
+
+                          <div className="mt-3 flex flex-wrap items-center gap-2 sm:pl-14">
+                            {s.metode === "offline" ? (
+                              <div className="flex w-full min-w-0 items-start gap-2.5 rounded-xl bg-orange-50/60 px-3 py-2 ring-1 ring-orange-100 sm:w-auto sm:max-w-xl">
+                                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs font-semibold text-slate-900">{s.lokasiNama || "Lokasi belum diisi"}</p>
+                                  {s.lokasiAlamat && <p className="mt-0.5 break-words text-[11.5px] leading-snug text-slate-600">{s.lokasiAlamat}</p>}
+                                </div>
+                                {s.mapsLink && (
+                                  <a
+                                    href={s.mapsLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-orange-700 ring-1 ring-orange-200 transition-colors hover:bg-orange-50"
+                                  >
+                                    <Navigation className="h-3 w-3" /> Maps
+                                  </a>
+                                )}
+                              </div>
+                            ) : s.zoomLink ? (
+                              <>
+                                <a
+                                  href={s.zoomLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={s.zoomLink}
+                                  className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-[#2D8CFF]/10 px-3 py-1.5 text-xs font-semibold text-[#1a6fd6] ring-1 ring-[#2D8CFF]/20 transition-colors hover:bg-[#2D8CFF]/15"
+                                >
+                                  <Video className="h-3.5 w-3.5 shrink-0" />
+                                  <span className="truncate sm:max-w-[22rem]">{s.zoomLink.replace(/^https:\/\//, "")}</span>
+                                  <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() => salinZoom(s)}
+                                  className="inline-flex h-7 items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+                                >
+                                  {disalin === s.id ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                                  {disalin === s.id ? "Tersalin" : "Salin"}
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => mulaiEdit(s)}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 transition-colors hover:bg-amber-100"
+                              >
+                                <Video className="h-3.5 w-3.5" /> Belum ada link Zoom — tambahkan
+                              </button>
+                            )}
                           </div>
 
                           {lihat === s.id && (
@@ -600,6 +717,112 @@ export default function AdminJadwal() {
             </ul>
           )}
         </section>
+      )}
+    </div>
+  );
+}
+
+/** Pilihan metode BP (Online / Offline) beserta isian yang menyesuaikan: link Zoom atau lokasi tatap muka. */
+function MetodeFields({
+  value,
+  onChange,
+  className = "",
+}: {
+  value: MetodeForm;
+  onChange: (v: MetodeForm) => void;
+  className?: string;
+}) {
+  const set = (patch: Partial<MetodeForm>) => onChange({ ...value, ...patch });
+  const opsi: { key: Metode; label: string; ket: string; icon: typeof Video; aktif: string }[] = [
+    { key: "online", label: "Online", ket: "Via Zoom meeting", icon: Globe, aktif: "border-[#2D8CFF] bg-[#2D8CFF]/5 text-[#1a6fd6] ring-2 ring-[#2D8CFF]/15" },
+    { key: "offline", label: "Offline", ket: "Tatap muka di lokasi", icon: MapPin, aktif: "border-orange-400 bg-orange-50 text-orange-700 ring-2 ring-orange-400/15" },
+  ];
+  return (
+    <div className={className}>
+      <span className="mb-1.5 block text-xs font-semibold text-slate-600">Metode BP</span>
+      <div role="radiogroup" aria-label="Metode BP" className="grid grid-cols-2 gap-2 sm:max-w-md">
+        {opsi.map((o) => {
+          const on = value.metode === o.key;
+          return (
+            <button
+              key={o.key}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => set({ metode: o.key })}
+              className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all ${
+                on ? o.aktif : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
+              }`}
+            >
+              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${on ? "bg-white shadow-sm" : "bg-slate-100"}`}>
+                <o.icon className="h-4 w-4" />
+              </span>
+              <span className="min-w-0 leading-tight">
+                <span className="block text-sm font-bold">{o.label}</span>
+                <span className={`block truncate text-[11px] ${on ? "opacity-80" : "text-slate-400"}`}>{o.ket}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {value.metode === "online" ? (
+        <label className="mt-3 block">
+          <span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+            <Video className="h-3.5 w-3.5 text-[#2D8CFF]" /> Link Zoom <span className="font-normal text-slate-400">(opsional)</span>
+          </span>
+          <input
+            type="url"
+            inputMode="url"
+            value={value.zoomLink}
+            onChange={(e) => set({ zoomLink: e.target.value })}
+            placeholder="https://us06web.zoom.us/j/1234567890?pwd=..."
+            className={input}
+          />
+        </label>
+      ) : (
+        <div className="mt-3 grid gap-3 rounded-xl border border-orange-100 bg-orange-50/40 p-3 md:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-slate-600">
+              Nama tempat <span className="text-red-500">*</span>
+            </span>
+            <input
+              required
+              maxLength={150}
+              value={value.lokasiNama}
+              onChange={(e) => set({ lokasiNama: e.target.value })}
+              placeholder="Mis. Kantor Mendunia Bekasi, Ruang Meeting Lt. 2"
+              className={input}
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+              <Navigation className="h-3.5 w-3.5 text-orange-600" /> Link Google Maps <span className="font-normal text-slate-400">(opsional)</span>
+            </span>
+            <input
+              type="url"
+              inputMode="url"
+              value={value.mapsLink}
+              onChange={(e) => set({ mapsLink: e.target.value })}
+              placeholder="https://maps.app.goo.gl/..."
+              className={input}
+            />
+          </label>
+          <label className="block md:col-span-2">
+            <span className="mb-1 block text-xs font-semibold text-slate-600">
+              Alamat lengkap <span className="text-red-500">*</span>
+            </span>
+            <textarea
+              required
+              rows={2}
+              maxLength={500}
+              value={value.lokasiAlamat}
+              onChange={(e) => set({ lokasiAlamat: e.target.value })}
+              placeholder="Jl. ..., Kel. ..., Kec. ..., Kota/Kabupaten, Provinsi"
+              className={`${input} resize-y`}
+            />
+          </label>
+        </div>
       )}
     </div>
   );

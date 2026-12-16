@@ -140,6 +140,14 @@ model JadwalSlot {
   jam       String   @db.VarChar(5)
   kuota     Int      @default(5)
   aktif     Boolean  @default(true)
+  // Metode BP: online (via Zoom) | offline (tatap muka di lokasi)
+  metode    String   @default("online") @db.VarChar(10)
+  // Link Zoom meeting Business Presentation untuk slot online (opsional)
+  zoomLink  String?  @map("zoom_link") @db.VarChar(500)
+  // Slot offline: nama tempat, alamat lengkap, dan link Google Maps (opsional)
+  lokasiNama   String? @map("lokasi_nama") @db.VarChar(150)
+  lokasiAlamat String? @map("lokasi_alamat") @db.VarChar(500)
+  mapsLink     String? @map("maps_link") @db.VarChar(500)
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -427,4 +435,22 @@ model StatusPesertaKustom {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("status_peserta_kustom")
+}
+
+// Perjalanan calon peserta dari link member KAT SM (funnel): lihat_lp | klik_daftar | buka_form | mulai_isi.
+// Tanpa data pribadi (hanya ID acak pengunjung). Dihapus otomatis setelah 90 hari (lib/funnel.ts).
+model FunnelEvent {
+  id        Int      @id @default(autoincrement())
+  katsmRef  String   @map("katsm_ref") @db.VarChar(20)
+  vid       String   @db.VarChar(64)
+  tahap     String   @db.VarChar(20)
+  halaman   String?  @db.VarChar(200)
+  utmSource String?  @map("utm_source") @db.VarChar(100)
+  perangkat String?  @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([katsmRef, createdAt])
+  @@index([vid, tahap, createdAt])
+  @@index([createdAt])
+  @@map("funnel_event")
 }

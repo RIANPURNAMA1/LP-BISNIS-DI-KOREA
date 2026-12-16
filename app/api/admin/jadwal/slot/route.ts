@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { requireAdmin } from "@/lib/guard";
-import { jadwalSlotSchema } from "@/lib/validations";
+import { jadwalSlotSchema, rapikanMetodeSlot } from "@/lib/validations";
 import { slotPrefix, wibToday } from "@/lib/jadwal";
 import { STATUS_DIABSEN } from "@/lib/absensi";
 import { jadwalSudahMulai } from "@/lib/jadwal-format";
@@ -50,9 +50,17 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Data tidak valid.", 400);
     const { kategori, tanggal, jam, kuota } = parsed.data;
     if (tanggal < wibToday()) return fail("Tanggal tidak boleh sebelum hari ini.", 400);
+    const m = rapikanMetodeSlot({
+      metode: parsed.data.metode ?? "online",
+      zoomLink: parsed.data.zoomLink ?? null,
+      lokasiNama: parsed.data.lokasiNama ?? null,
+      lokasiAlamat: parsed.data.lokasiAlamat ?? null,
+      mapsLink: parsed.data.mapsLink ?? null,
+    });
+    if (!m.ok) return fail(m.error, 400);
 
     try {
-      const row = await prisma.jadwalSlot.create({ data: { kategori, tanggal, jam, kuota } });
+      const row = await prisma.jadwalSlot.create({ data: { kategori, tanggal, jam, kuota, ...m.data } });
       return NextResponse.json({ success: true, data: row }, { status: 201 });
     } catch (e) {
       if ((e as { code?: string }).code === "P2002")

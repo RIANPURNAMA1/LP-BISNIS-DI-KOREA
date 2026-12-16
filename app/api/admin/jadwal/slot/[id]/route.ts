@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { requireAdmin } from "@/lib/guard";
-import { jadwalSlotSchema } from "@/lib/validations";
+import { jadwalSlotSchema, rapikanMetodeSlot, type MetodeBP } from "@/lib/validations";
 import { slotPrefix, wibToday } from "@/lib/jadwal";
 import { STATUS_DIABSEN } from "@/lib/absensi";
 
@@ -27,7 +27,7 @@ async function terisi(slotId: number) {
   return { slot, count: rows.length };
 }
 
-/** Ubah kuota / aktif-nonaktif / tanggal & jam slot. */
+/** Ubah kuota / aktif-nonaktif / tanggal & jam / link Zoom slot. */
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   try {
     if (!(await requireAdmin())) return fail("Tidak terautentikasi.", 401);
@@ -49,6 +49,22 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     if (kuotaBaru < info.count)
       return fail(`Kuota tidak boleh lebih kecil dari jumlah peserta yang sudah terdaftar (${info.count}).`, 409);
 
+    // Metode & lokasi: hanya diproses bila salah satu field-nya dikirim (toggle aktif tidak menyentuhnya).
+    const ubahMetode = ["metode", "zoomLink", "lokasiNama", "lokasiAlamat", "mapsLink"].some((k) => body && k in body);
+    let metodeData = {};
+    if (ubahMetode) {
+      const s = info.slot;
+      const m = rapikanMetodeSlot({
+        metode: data.metode ?? ((s.metode === "offline" ? "offline" : "online") as MetodeBP),
+        zoomLink: data.zoomLink !== undefined ? data.zoomLink : s.zoomLink,
+        lokasiNama: data.lokasiNama !== undefined ? data.lokasiNama : s.lokasiNama,
+        lokasiAlamat: data.lokasiAlamat !== undefined ? data.lokasiAlamat : s.lokasiAlamat,
+        mapsLink: data.mapsLink !== undefined ? data.mapsLink : s.mapsLink,
+      });
+      if (!m.ok) return fail(m.error, 400);
+      metodeData = m.data;
+    }
+
     const row = await prisma.jadwalSlot.update({
       where: { id },
       data: {
@@ -56,6 +72,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         ...(data.tanggal !== undefined ? { tanggal: data.tanggal } : {}),
         ...(data.jam !== undefined ? { jam: data.jam } : {}),
         ...(data.kuota !== undefined ? { kuota: data.kuota } : {}),
+        ...metodeData,
         ...(typeof body?.aktif === "boolean" ? { aktif: body.aktif } : {}),
       },
     });

@@ -152,12 +152,63 @@ export const jadwalSchema = z.object({
 });
 
 // ─── Slot jadwal yang ditetapkan admin ───────────────────────────
+/** Metode Business Presentation per slot. */
+export const METODE_BP = ["online", "offline"] as const;
+export type MetodeBP = (typeof METODE_BP)[number];
+
+/** Link https opsional; string kosong → null (menghapus link). */
+const linkOpsional = (label: string) =>
+  z
+    .string()
+    .trim()
+    .max(500, `${label} maksimal 500 karakter.`)
+    .refine((v) => v === "" || /^https:\/\/[^\s]+$/i.test(v), `${label} harus diawali https:// dan tanpa spasi.`)
+    .transform((v) => (v === "" ? null : v))
+    .nullable()
+    .optional();
+
+/** Teks opsional; string kosong → null. */
+const teksOpsional = (max: number, label: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${label} maksimal ${max} karakter.`)
+    .transform((v) => (v === "" ? null : v))
+    .nullable()
+    .optional();
+
 export const jadwalSlotSchema = z.object({
   kategori: z.enum(POSISI_KONSULTASI, { message: "Pilih kategori A–D." }).default("A"),
   tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid."),
   jam: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Jam tidak valid."),
   kuota: z.coerce.number().int().min(1, "Kuota minimal 1.").max(50, "Kuota maksimal 50.").default(5),
+  metode: z.enum(METODE_BP, { message: "Pilih metode BP: online atau offline." }).optional(),
+  // Link Zoom (slot online) opsional; string kosong = hapus link (null)
+  zoomLink: linkOpsional("Link Zoom"),
+  // Slot offline: nama tempat & alamat wajib (dicek di route), link Maps opsional
+  lokasiNama: teksOpsional(150, "Nama tempat"),
+  lokasiAlamat: teksOpsional(500, "Alamat"),
+  mapsLink: linkOpsional("Link Google Maps"),
 });
+
+/**
+ * Rapikan data lokasi sesuai metode slot: online hanya menyimpan link Zoom, offline hanya lokasi.
+ * Mengembalikan pesan error bila slot offline belum punya nama tempat / alamat.
+ */
+export function rapikanMetodeSlot(d: {
+  metode: MetodeBP;
+  zoomLink: string | null;
+  lokasiNama: string | null;
+  lokasiAlamat: string | null;
+  mapsLink: string | null;
+}): { ok: true; data: typeof d } | { ok: false; error: string } {
+  if (d.metode === "online") {
+    return { ok: true, data: { ...d, lokasiNama: null, lokasiAlamat: null, mapsLink: null } };
+  }
+  if (!d.lokasiNama) return { ok: false, error: "Slot offline wajib diisi nama tempat." };
+  if (!d.lokasiAlamat) return { ok: false, error: "Slot offline wajib diisi alamat lengkap." };
+  return { ok: true, data: { ...d, zoomLink: null } };
+}
 
 // ─── Konfirmasi konsultasi lanjutan (opsi A–D) ───────────────────
 export const konsultasiPosisiSchema = z

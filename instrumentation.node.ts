@@ -2,6 +2,7 @@
 import { ensureWaWatchdog, hasSavedSession, startWhatsApp } from "@/lib/whatsapp";
 import { mulaiPengingatBayar } from "@/lib/pengingat-bayar";
 import { mulaiPenyapuScreening } from "@/lib/ai-screening";
+import { mulaiSapuFunnel } from "@/lib/funnel";
 
 if (hasSavedSession()) {
   void startWhatsApp();
@@ -20,3 +21,6 @@ mulaiPengingatBayar();
 
 // Screening AI untuk bukti bayar yang masih menunggu dan belum pernah diperiksa.
 mulaiPenyapuScreening();
+
+// Data mentah funnel link member KAT SM disimpan 90 hari, lalu dihapus otomatis.
+mulaiSapuFunnel();

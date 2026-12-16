@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import FlowbiteInit from "@/components/FlowbiteInit";
+import FunnelTracker from "@/components/FunnelTracker";
 import {
   SITE_DESCRIPTION,
   SITE_KEYWORDS,
@@ -140,6 +141,7 @@ export default function RootLayout({
         />
         {children}
         <FlowbiteInit />
+        <FunnelTracker />
       </body>
     </html>
   );
