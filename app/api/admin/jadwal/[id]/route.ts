@@ -53,3 +53,27 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     return fail("Terjadi kesalahan server.", 500);
   }
 }
+
+// ─── DELETE — hapus peserta dari slot (mis. salah memasukkan) ────
+// Baris jadwal dihapus sehingga kursinya kosong lagi dan peserta bisa dijadwalkan ulang.
+// Jadwal yang sudah diabsen tidak boleh dihapus agar riwayat kehadiran BP tidak hilang.
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    if (!(await requireAdmin())) return fail("Tidak terautentikasi.", 401);
+
+    const id = parseInt(params.id, 10);
+    if (!Number.isFinite(id)) return fail("Data tidak valid.");
+
+    const jadwal = await prisma.jadwalSesi.findUnique({ where: { id }, select: { id: true, kehadiran: true } });
+    if (!jadwal) return fail("Jadwal tidak ditemukan.", 404);
+    if (jadwal.kehadiran) {
+      return fail("Peserta ini sudah diabsen, jadwalnya tidak bisa dihapus. Ubah lewat halaman Absensi BP.", 409);
+    }
+
+    await prisma.jadwalSesi.delete({ where: { id } });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("DELETE /api/admin/jadwal/[id] error:", error);
+    return fail("Terjadi kesalahan server.", 500);
+  }
+}
