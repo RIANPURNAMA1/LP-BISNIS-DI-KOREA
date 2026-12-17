@@ -829,12 +829,13 @@ function PendaftaranList() {
           </span>
         </button>
         {(tab === "meeting" || tab === "jadwal") && (
-          <div className="ml-auto inline-flex shrink-0 rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-slate-200/60" role="group" aria-label="Tampilan Business Presentation">
+          <div className="ml-auto hidden shrink-0 sm:block">
+          <div className="inline-flex w-full shrink-0 rounded-full sm:w-auto bg-white p-1 text-sm shadow-sm ring-1 ring-slate-200/60" role="group" aria-label="Tampilan Business Presentation">
             <button
               type="button"
               onClick={() => setTab("meeting")}
               aria-pressed={tab === "meeting"}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium transition-colors ${
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 font-medium sm:flex-none sm:py-1 transition-colors ${
                 tab === "meeting" ? "bg-[#0052A4] text-white" : "text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -844,7 +845,7 @@ function PendaftaranList() {
               type="button"
               onClick={() => setTab("jadwal")}
               aria-pressed={tab === "jadwal"}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium transition-colors ${
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 font-medium sm:flex-none sm:py-1 transition-colors ${
                 tab === "jadwal" ? "bg-[#0052A4] text-white" : "text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -861,8 +862,46 @@ function PendaftaranList() {
               )}
             </button>
           </div>
+          </div>
         )}
       </div>
+
+      {(tab === "meeting" || tab === "jadwal") && (
+        <div className="shrink-0 sm:hidden">
+          <div className="inline-flex w-full shrink-0 rounded-full sm:w-auto bg-white p-1 text-sm shadow-sm ring-1 ring-slate-200/60" role="group" aria-label="Tampilan Business Presentation">
+            <button
+              type="button"
+              onClick={() => setTab("meeting")}
+              aria-pressed={tab === "meeting"}
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 font-medium sm:flex-none sm:py-1 transition-colors ${
+                tab === "meeting" ? "bg-[#0052A4] text-white" : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <Users className="h-4 w-4" /> Daftar peserta
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("jadwal")}
+              aria-pressed={tab === "jadwal"}
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 font-medium sm:flex-none sm:py-1 transition-colors ${
+                tab === "jadwal" ? "bg-[#0052A4] text-white" : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <CalendarDays className="h-4 w-4" /> Lihat jadwal
+              {jumlahSlot !== null && jumlahSlot > 0 && (
+                <span
+                  title="Slot jadwal yang akan datang"
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                    tab === "jadwal" ? "bg-white/25 text-white" : "bg-[#0052A4]/10 text-[#0052A4]"
+                  }`}
+                >
+                  {jumlahSlot}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
 
       {tab === "jadwal" && <LihatJadwal kategoriAwal={kategoriFilter} waktuAwal={waktuUrl} slotAwal={slotUrl} />}
 
