@@ -352,27 +352,75 @@ export async function disconnectWhatsApp() {
   state.retry = 0;
 }
 
-/** Kirim pesan teks ke beberapa nomor. Mengembalikan hasil per nomor. */
-export async function sendWaText(numbers: string[], text: string) {
-  if (state.status !== "connected" || !state.sock) {
+/**
+ * Anti-spam: SEMUA pesan keluar (admin maupun peserta) lewat satu antrean global
+ * dan dikirim satu per satu dengan jeda acak, supaya pola kirim terlihat wajar
+ * dan akun WhatsApp tidak ditandai. Atur lewat env (milidetik):
+ *   WA_DELAY_MIN_MS (default 8000), WA_DELAY_MAX_MS (default 20000).
+ */
+const DELAY_MIN = Math.max(0, Number(process.env.WA_DELAY_MIN_MS) || 8_000);
+const DELAY_MAX = Math.max(DELAY_MIN, Number(process.env.WA_DELAY_MAX_MS) || 20_000);
+
+const q = globalThis as unknown as { __waQueue?: Promise<unknown>; __waLastSent?: number };
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const acak = (min: number, max: number) => min + Math.random() * (max - min);
+
+async function kirimSatu(number: string, text: string) {
+  // Jaga jarak dari pesan sebelumnya (acak, bukan interval tetap).
+  const sejak = Date.now() - (q.__waLastSent ?? 0);
+  const jeda = acak(DELAY_MIN, DELAY_MAX);
+  if (sejak < jeda) await sleep(jeda - sejak);
+
+  const sock = state.sock;
+  if (state.status !== "connected" || !sock) {
     throw new Error("WhatsApp belum terhubung.");
   }
-  const results: { number: string; ok: boolean; error?: string }[] = [];
-  for (const raw of numbers) {
-    const number = normalizeNumber(raw);
-    if (!number) continue;
-    try {
-      await state.sock.sendMessage(`${number}@s.whatsapp.net`, { text });
-      results.push({ number, ok: true });
-    } catch (e) {
-      results.push({
-        number,
-        ok: false,
-        error: e instanceof Error ? e.message : "Gagal mengirim",
-      });
-    }
-    // jeda kecil antar penerima supaya tidak terlihat seperti spam
-    await new Promise((r) => setTimeout(r, 800));
+  const jid = `${number}@s.whatsapp.net`;
+  // Tiru manusia: tampilkan "sedang mengetik" sebentar sesuai panjang pesan.
+  try {
+    await sock.presenceSubscribe(jid);
+    await sock.sendPresenceUpdate("composing", jid);
+    await sleep(Math.min(1500 + text.length * 25, 6000) * acak(0.8, 1.2));
+    await sock.sendPresenceUpdate("paused", jid);
+  } catch {
+    // presence hanya pemanis; abaikan bila gagal
   }
-  return results;
+  try {
+    await sock.sendMessage(jid, { text });
+  } finally {
+    q.__waLastSent = Date.now();
+  }
+}
+
+/**
+ * Kirim pesan teks ke beberapa nomor lewat antrean (berjeda). Mengembalikan hasil
+ * per nomor. Promise baru selesai setelah pesan benar-benar terkirim, jadi
+ * pemanggil yang tidak perlu menunggu cukup memakai `void`.
+ */
+export function sendWaText(numbers: string[], text: string) {
+  if (state.status !== "connected" || !state.sock) {
+    return Promise.reject(new Error("WhatsApp belum terhubung."));
+  }
+  const tugas = async () => {
+    const results: { number: string; ok: boolean; error?: string }[] = [];
+    for (const raw of numbers) {
+      const number = normalizeNumber(raw);
+      if (!number) continue;
+      try {
+        await kirimSatu(number, text);
+        results.push({ number, ok: true });
+      } catch (e) {
+        results.push({
+          number,
+          ok: false,
+          error: e instanceof Error ? e.message : "Gagal mengirim",
+        });
+      }
+    }
+    return results;
+  };
+  const hasil = (q.__waQueue ?? Promise.resolve()).then(tugas, tugas);
+  q.__waQueue = hasil.catch(() => undefined);
+  return hasil;
 }
