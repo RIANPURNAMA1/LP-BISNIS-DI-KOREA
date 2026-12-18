@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CreditCard, X } from "lucide-react";
 import { formatRupiah, nominalBayar } from "@/lib/pembayaran-konstanta";
 import type { PembayaranRingkas } from "@/lib/pembayaran";
 import FormAktivasi from "@/app/pembayaran/FormAktivasi";
-import BatasBayarInfo, { useBatasBayar } from "@/app/pembayaran/BatasBayar";
+import BatasBayarInfo, { useBatasBayar, type BatasBaru } from "@/app/pembayaran/BatasBayar";
 
 type Props = {
   nama: string;
@@ -28,7 +28,18 @@ type Props = {
 export default function KartuAktivasi(props: Props) {
   const router = useRouter();
   const [buka, setBuka] = useState(false);
-  const { habis, sisaMs } = useBatasBayar(props.batasBayarAt);
+  // Hasil aktivasi ulang dipakai langsung (tanpa menunggu refresh) agar popup pembayaran bisa segera dibuka.
+  const [baru, setBaru] = useState<BatasBaru | null>(null);
+  useEffect(() => setBaru(null), [props.batasBayarAt, props.kodeBayar]);
+  const batasBayarAt = baru?.batasBayarAt ?? props.batasBayarAt;
+  const kodeBayar = baru?.kodeBayar || props.kodeBayar;
+  const data = { ...props, batasBayarAt, kodeBayar };
+  const { habis, sisaMs } = useBatasBayar(batasBayarAt);
+
+  function aktivasiUlangBerhasil(b: BatasBaru) {
+    setBaru(b);
+    setBuka(true);
+  }
 
   function selesaiBayar() {
     setBuka(false);
@@ -53,13 +64,13 @@ export default function KartuAktivasi(props: Props) {
             </div>
             {!habis && (
               <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-                Transfer biaya layanan <b className="text-slate-900 dark:text-slate-50">{formatRupiah(nominalBayar(props.kodeBayar, props.harga))}</b>{" "}
+                Transfer biaya layanan <b className="text-slate-900 dark:text-slate-50">{formatRupiah(nominalBayar(kodeBayar, props.harga))}</b>{" "}
                 lalu unggah bukti transfer. Setelah admin memverifikasi, video, grup, dan jadwal
                 konsultasi lanjutan otomatis terbuka.
               </p>
             )}
             <div className="mt-4">
-              <BatasBayarInfo kodeBayar={props.kodeBayar} harga={props.harga} sisaMs={sisaMs} habis={habis} />
+              <BatasBayarInfo kodeBayar={kodeBayar} harga={props.harga} sisaMs={sisaMs} habis={habis} onAktivasiUlang={aktivasiUlangBerhasil} />
             </div>
             {!habis && (
               <div className="mt-4 flex flex-wrap gap-2">
@@ -96,7 +107,7 @@ export default function KartuAktivasi(props: Props) {
               <X className="h-4 w-4" />
             </button>
             <div className="px-4 py-5 sm:px-6 sm:py-6">
-              <FormAktivasi {...props} onSelesai={selesaiBayar} />
+              <FormAktivasi {...data} onSelesai={selesaiBayar} />
             </div>
           </div>
         </div>

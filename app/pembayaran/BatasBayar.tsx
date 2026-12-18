@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, Clock, Loader2, RotateCcw } from "lucide-react";
 import { formatRupiah, nominalBayar } from "@/lib/pembayaran-konstanta";
 
+/** Selisih jam server − jam perangkat (ms), diisi dari respons API aktivasi ulang. */
+let selisihServer = 0;
+const sekarang = () => Date.now() + selisihServer;
+
+export type BatasBaru = { batasBayarAt: string; kodeBayar: string | null };
+
 /**
  * Hitung mundur batas bayar. Sebelum mounting (SSR) dianggap belum habis,
  * supaya tampilan server dan klien tidak berbeda.
@@ -12,8 +18,8 @@ import { formatRupiah, nominalBayar } from "@/lib/pembayaran-konstanta";
 export function useBatasBayar(batasBayarAt: string | null) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
-    setNow(Date.now());
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    setNow(sekarang());
+    const t = window.setInterval(() => setNow(sekarang()), 1000);
     return () => window.clearInterval(t);
   }, []);
   if (!batasBayarAt || now === null) return { habis: false, sisaMs: null as number | null };
@@ -36,13 +42,16 @@ export default function BatasBayarInfo({
   harga,
   sisaMs,
   habis,
+  onAktivasiUlang,
 }: {
   kodeBayar: string;
   harga: number;
   sisaMs: number | null;
   habis: boolean;
+  /** Dipanggil setelah aktivasi ulang berhasil, mis. untuk langsung membuka popup pembayaran. */
+  onAktivasiUlang?: (b: BatasBaru) => void;
 }) {
-  if (habis) return <AktivasiUlang />;
+  if (habis) return <AktivasiUlang onBerhasil={onAktivasiUlang} />;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {kodeBayar && (
@@ -76,7 +85,7 @@ export default function BatasBayarInfo({
  * Waktu bayar habis: peserta bisa membuka lagi form pembayaran sendiri.
  * Klik "Aktivasi Ulang" → batas bayar 24 jam dihitung ulang dari sekarang.
  */
-function AktivasiUlang() {
+function AktivasiUlang({ onBerhasil }: { onBerhasil?: (b: BatasBaru) => void }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -87,8 +96,15 @@ function AktivasiUlang() {
     try {
       const res = await fetch("/api/peserta/aktivasi-ulang", { method: "POST" });
       const json = await res.json().catch(() => null);
-      // 409 = batas sudah diperbarui / masih berjalan (mis. dari tab lain) → cukup muat ulang data.
-      if (!res.ok && res.status !== 409) throw new Error(json?.error || "Gagal mengaktifkan ulang. Coba lagi.");
+      const data = json?.data as (BatasBaru & { serverNow?: string }) | undefined;
+      // 409 + data = batas sudah diperbarui (tab lain) atau masih berjalan menurut jam server → lanjut seperti berhasil.
+      if (!(res.ok || (res.status === 409 && data?.batasBayarAt))) {
+        if (res.status === 401) throw new Error("Sesi login Anda berakhir. Silakan muat ulang halaman lalu login kembali.");
+        throw new Error(json?.error || `Gagal mengaktifkan ulang (kode ${res.status}). Coba lagi.`);
+      }
+      if (data?.serverNow) selisihServer = Date.parse(data.serverNow) - Date.now();
+      if (data?.batasBayarAt) onBerhasil?.({ batasBayarAt: data.batasBayarAt, kodeBayar: data.kodeBayar ?? null });
+      setLoading(false);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal mengaktifkan ulang. Coba lagi.");
